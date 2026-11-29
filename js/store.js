@@ -851,4 +851,4 @@ export const { goals, saveGoal, deleteGoal, setParent, linkGoal, renameGoalRef, 
 // 白板（Mindmap 页）和 Projects 页最下面的生态圈：.canvas 导进来，切段存在 Settings 里；生态圈连着线的那几块就是最上面一层的目标
 export const { boards, board, importBoard, renameBoard, deleteBoard } = boardStore({ ...core, goals });
 export const { readPlan, addReadPlan, moveReadPlan, removeReadPlan } = readPlanStore(core);
-export const { meals, mealPrefs, saveMeal, deleteMeal, saveWeek, setMealDay, checkDeal, addMealExamples, importMeals, clearMealExamples, addDishes, dishToBox } = mealStore(core);
+export const { meals, mealPrefs, saveMeal, deleteMeal, saveWeek, shopNote, saveShopNote, mergeShopNote, setMealDay, checkDeal, addMealExamples, importMeals, clearMealExamples, addDishes, dishToBox } = mealStore(core);

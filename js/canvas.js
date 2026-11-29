@@ -83,15 +83,17 @@ export function openView(W, H, vw, vh) {
   return f.k >= k ? f : { k, tx: (vw - W * k) / 2, ty: (vh - H * k) / 2 };
 }
 // 卡片在这里排出来比 Obsidian 里高（字体不一样、字多）：卡片撑高，线和线上的字按撑高以后的大小重算。
-// grown = { 卡片 id: 量到的高 }；只会变高，不会变矮；没变的原样返回同一个对象
-export function withHeights(canvas, grown) {
+// grown = { 卡片 id: 量到的高 }；只会变高，不会变矮；没变的原样返回同一个对象。
+// center = 以卡片中间为准往上下两边撑（生态圈：一排卡片还是对齐的）；不给就只往下撑（Mindmap 页）
+export function withHeights(canvas, grown, { center = false } = {}) {
   if (!grown || !Object.keys(grown).length) return canvas;
   let changed = false;
   const nodes = canvas.nodes.map((n) => {
     const h = grown[n.id];
     if (n.type === "group" || !(h > n.height)) return n;
     changed = true;
-    return { ...n, height: Math.ceil(h) };
+    const H = Math.ceil(h);
+    return { ...n, height: H, ...(center ? { y: n.y - (H - n.height) / 2 } : {}) };
   });
   return changed ? { ...canvas, nodes } : canvas;
 }

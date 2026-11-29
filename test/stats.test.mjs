@@ -116,24 +116,25 @@ test("deep work: totals, per day, per project, and the daily goal on work days o
   assert.equal(none.goalDays, 0);
 });
 
-test("where the time went: 24 hours a day; sleep and meals are counted but hidden, weekend housework goes into Chores", () => {
+test("where the time went: 24 hours a day; sleep is fixed at 8h, sleep and meals are drawn, weekend housework goes into Chores", () => {
   const c = deepCtx();
-  assert.deepEqual(S.lifeOn(S.lifeOf(c), "2026-10-03"), { sleep: 420, care: 180, chores: 60 }, "Saturday gets half the weekend chores");
+  assert.deepEqual(S.lifeOn(S.lifeOf(c), "2026-10-03"), { sleep: 480, care: 180, chores: 60 }, "Saturday gets half the weekend chores");
   assert.equal(S.lifeOn(S.lifeOf(c), "2026-10-05").chores, 0);
   const s = S.summarize(c, "2026-10-01", "2026-10-07");   // 到今天（10-05）为止 5 天，其中周六周日各一天
   const pie = S.clockPie(c, s);
   assert.equal(pie.total, 5 * 1440);
   const part = (k) => pie.parts.find((x) => x.key === k)?.min;
-  assert.equal(part("sleep"), 5 * 420);
+  assert.equal(part("sleep"), 5 * 480);
+  assert.equal(S.lifeOf({ ...c, life: { sleep: 300 } }).sleep, 480, "sleep is locked at 8h whatever was saved before");
   assert.equal(part("care"), 5 * 180);
-  assert.ok(pie.parts.filter((x) => x.kind === "life").every((x) => x.hidden), "sleep and meals: counted, not drawn");
+  assert.ok(pie.parts.every((x) => !x.hidden), "sleep and meals are drawn too");
   assert.equal(part("chores"), undefined, "no Housework slice of its own");
   const logged = S.clockPie(c, s, { trackedOnly: true }).parts.find((x) => x.key === "p:Chores").min;
   assert.equal(part("p:Chores"), logged + 120, "the usual weekend housework sits in Chores");
   assert.equal(part("p:IELTS"), 135);
   assert.equal(part("p:"), 40);
   assert.equal(pie.tracked, 195);
-  assert.equal(part("blank"), 5 * 1440 - 5 * 600 - 120 - 195);
+  assert.equal(part("blank"), 5 * 1440 - 5 * 660 - 120 - 195);
   assert.equal(pie.parts.reduce((a, x) => a + x.min, 0), pie.total);
   assert.deepEqual(pie.parts.map((x) => x.key), ["sleep", "care", "p:Chores", "p:IELTS", "p:", "blank"], "projects in the fixed order, not by size");
   const only = S.clockPie(c, s, { trackedOnly: true });
@@ -144,7 +145,9 @@ test("where the time went: 24 hours a day; sleep and meals are counted but hidde
   const f = S.clockPie(ielts, S.summarize(ielts, "2026-10-01", "2026-10-07", { by: "plan" }), { rest: 60, filtered: true });
   assert.equal(f.parts.find((x) => x.key === "rest").min, 60 + 120, "filtered: the housework goes with everything else");
   assert.equal(f.tracked, 195);
-  const busy = { ...c, life: { sleep: 1000, care: 440 } };
+  const ring = S.ringOrder(pie.parts.filter((x) => !x.hidden), (x) => x.key === "p:IELTS");
+  assert.deepEqual(ring.map((x) => x.key), ["p:Chores", "p:", "sleep", "care", "blank", "p:IELTS"], "clockwise: the groups, then sleep and meals; Leisure runs back from 12");
+  const busy = { ...c, life: { care: 1000 } };
   assert.equal(S.clockPie(busy, S.summarize(busy, "2026-10-05", "2026-10-05")).blank, 0);
 });
 
@@ -280,7 +283,7 @@ test("on the side, day by day: the same spread as the total; weeks add it up", (
   assert.equal(w[0].side, 20);
 });
 
-test("the pie's ring: Leisure ends at 12 o'clock with Untracked right before it", () => {
+test("the pie's ring: 12 o'clock splits it — groups, sleep and meals clockwise; Leisure counter-clockwise", () => {
   assert.equal(S.leisureGroup({ groups: GROUPS }), "Leisure");
   assert.equal(S.leisureGroup({ groups: [{ name: "Work" }, { name: "Fun", grow: "deep" }] }), "Fun", "renamed: the one where only deep counts as growth");
   assert.equal(S.leisureGroup({ groups: [{ name: "Work" }] }), "");
@@ -290,6 +293,8 @@ test("the pie's ring: Leisure ends at 12 o'clock with Untracked right before it"
   assert.deepEqual(keys(parts, (x) => x.name === "Leisure"), ["Build", "Fitness", "rest", "blank", "Leisure"]);
   assert.deepEqual(keys([p("Reading"), p("Shows"), p("rest", "rest"), p("blank", "blank")], (x) => x.kind === "project"), ["rest", "blank", "Reading", "Shows"], "only Leisure picked: its plans go last, in their order");
   assert.deepEqual(keys(parts.filter((x) => x.key !== "Leisure"), () => false), ["Build", "Fitness", "rest", "blank"], "no Leisure: nothing moves");
+  const life = [{ key: "sleep", kind: "life" }, { key: "care", kind: "life" }];
+  assert.deepEqual(keys([...life, ...parts], (x) => x.name === "Leisure"), ["Build", "Fitness", "sleep", "care", "rest", "blank", "Leisure"], "sleep, then meals, right after the last group");
 });
 
 test("a typical day: work days and weekends apart, only days with timed sessions, quarter-hour blocks", () => {

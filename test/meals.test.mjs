@@ -288,6 +288,32 @@ test("import: matched by name — existing rows are updated, new ones added, box
   assert.deepEqual(out.box[1].parts, [{ ing: "ex-eggs", amt: "2" }]);
 });
 
+test("the shop's Note: one for good, kept after shopping; a Later week's note joins it when that week's shop comes up", async () => {
+  // 第一次（还没有 Note）：这次采购原来的备注当开头，轮到的那周（下次采购是 NEXT）的 note 接在后面；LATER 还没轮到
+  const D = data({ [NEXT]: { memo: "ask about the fish", note: "eating out Fri" }, [LATER]: { note: " T&T run " } });
+  assert.deepEqual(M.noteMerge(D, null, NEXT, W0), { text: "ask about the fish\neating out Fri", from: W0, take: [NEXT] });
+  // 接过以后那周的 note 清空：同一周不会接第二次；她自己改过的字照留
+  const mine = { text: "ask about the fish\neating out Fri\nbuy foil\n\n", from: W0 };
+  const D2 = data({ [NEXT]: { memo: "ask about the fish", note: "" }, [LATER]: { note: " T&T run " } });
+  assert.equal(M.noteMerge(D2, mine, NEXT, W0), null, "nothing new is due");
+  assert.deepEqual(M.noteMerge(D2, mine, LATER, W0), { text: "ask about the fish\neating out Fri\nbuy foil\nT&T run", from: W0, take: [LATER] });
+  // 开始用 Note 之前的周是以前的事，不接
+  const old = data({ "2026-09-28": { note: "long ago" }, [LATER]: { note: "" } });
+  assert.equal(M.noteMerge(old, { text: "", from: W0 }, NEXT, W0), null);
+  assert.deepEqual(M.noteMerge(old, null, NEXT, W0).take, []);
+
+  // 存储：一行 meal-note；接过来的那几周的 note 清掉，别的不动
+  const s = await import("../js/store.js?shop-note");
+  s.saveWeek(NEXT, { note: "eating out Fri", rough: [] });
+  s.saveWeek(LATER, { note: "T&T run" });
+  s.mergeShopNote(M.noteMerge(s.meals(), s.shopNote(), NEXT, NEXT));
+  assert.deepEqual(s.shopNote(), { text: "eating out Fri", from: NEXT });
+  assert.equal(s.meals().week[NEXT].note, "");
+  assert.equal(s.meals().week[LATER].note, "T&T run");
+  s.saveShopNote("eating out Fri\nfoil");
+  assert.deepEqual(s.shopNote(), { text: "eating out Fri\nfoil", from: NEXT }, "typing keeps where it started");
+});
+
 test("one note for the whole shop; older per-line notes are carried into it", () => {
   const old = data({ [NEXT]: { notes: { "ex-chicken": "thighs if they're on sale", "any:veg": " bok choy ", "gone": "x", "ex-broccoli": "" } } });
   assert.equal(M.shopMemo(old, old.week[NEXT]), "Chicken breast: thighs if they're on sale\nAny veg: bok choy\nx");

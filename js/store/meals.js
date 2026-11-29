@@ -1,7 +1,7 @@
 // 备餐（Meals 页；手机上只有「下次采购」那张单子）
 // 都存在 Settings 页里，一样东西一行（不用改 Code.gs，一格也不会太长）：
 //   meal-ing:<id> 常买的东西 / meal-box:<id> 一顿 / meal-week:<这周第一天> 这周：days（日期 → {boxes, at} / {off}，at = 每个 Box 放在哪一顿的钟点）、
-//   粗排 rough（[{box, n}]）、买了没有 got、手动加的 extra、shopped、skip、note / meal-prefs 目标
+//   粗排 rough（[{box, n}]）、买了没有 got、手动加的 extra、shopped、skip、note（轮到那周就接进 meal-note，见下面 mergeShopNote）/ meal-prefs 目标 / meal-note 采购的 Note
 //   meal-sup:<id> 规律要换 / 要补的东西（Restock：价格、每隔多久、下次哪天）；这周的行里还有 notes（采购单上写的备注）
 //   meal-gear:<id> 贵重的东西（Restock 页右边）：类目、什么钱买的、价钱、哪天买的、哪天不用了
 //   meal-dish:<id> To try 里的一道菜（在外面吃过、想自己做的）：name、note、kind（box 打算做成 Box / once 只试一次）；
@@ -96,6 +96,19 @@ export default function (core) {
     }, label, opts);
   }
 
+  // 采购的 Note（Settings 一行 meal-note = { text, from }，见 js/meals.js 的 noteMerge）：打字边写边存；轮到的那几周的 note 接进来、那几周清掉
+  const shopNote = () => setting("meal-note", null);
+  function saveShopNote(text) {
+    const cur = shopNote() || {};
+    change(() => put("settings", { id: "meal-note", key: "meal-note", value: { from: cur.from || "", text } }), "", { quiet: true });
+  }
+  function mergeShopNote({ text, from, take }) {
+    change(() => {
+      put("settings", { id: "meal-note", key: "meal-note", value: { text, from } });
+      for (const id of take) { const w = meals().week[id]; if (w) putMeal("week", id, { ...w, note: "" }); }
+    }, "", { quiet: true });
+  }
+
   // 某天吃什么（entry = null 就清空）。别的周的行里要是也有这天（改过一周从周几开始），一起清掉
   function setMealDay(start, date, entry, label) {
     change(() => {
@@ -162,5 +175,5 @@ export default function (core) {
     }, "Examples removed");
   }
 
-  return { meals, mealPrefs, saveMeal, deleteMeal, saveWeek, setMealDay, checkDeal, addMealExamples, importMeals, clearMealExamples, addDishes, dishToBox };
+  return { meals, mealPrefs, saveMeal, deleteMeal, saveWeek, shopNote, saveShopNote, mergeShopNote, setMealDay, checkDeal, addMealExamples, importMeals, clearMealExamples, addDishes, dishToBox };
 }

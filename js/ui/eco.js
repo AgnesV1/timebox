@@ -20,6 +20,10 @@ const LEGEND = { laser: "Laser beam · main output", synergy: "Synergy", inflow:
 const PAD = 28;
 let into = "";      // 点了 Replace：下一个选的文件换掉这一种侧重
 let lastW = 0;      // 上一次量到的宽度：重画时先用它缩放，不闪一下原大小
+let lastC = null;   // 上一次画的时候的 ctx：量完卡片高度要重画这一块时用
+// 量过的卡片高度（她 2026-11-29 要字大一点，字大了有的卡片装不下）：白板 → { 卡片 id: 高 }。
+// 装不下的卡片以中间为准往上下撑高，线头、线上的字跟着撑高后的边走（C.withHeights）；量一次就记住
+const grownBy = new WeakMap();
 
 const ecos = () => store.boards().filter((b) => b.kind === "eco");
 const current = () => { const list = ecos(); return list.find((b) => b.id === store.local().ecoMode) || list[0] || null; };
@@ -31,7 +35,7 @@ function swatch(kind) {
 
 // 一张生态圈
 function diagramHTML(b, c) {
-  const canvas = b.canvas, B = C.bounds(canvas, PAD), at = new Map(canvas.nodes.map((n) => [n.id, n]));
+  const canvas = C.withHeights(b.canvas, grownBy.get(b.canvas), { center: true }), B = C.bounds(canvas, PAD), at = new Map(canvas.nodes.map((n) => [n.id, n]));
   const goals = new Map(store.goals().map((g) => [g.id, g]));
   const { pool, members, notes } = C.ecoParts(canvas);
   // 主线卡片（发光最强）：写了 Laser Beam 的那几块，加上主线箭头指着的（2026-11-27 起主线只认 [Laser Beam] 那几块之间，见 C.flowsOf）
@@ -53,21 +57,21 @@ function diagramHTML(b, c) {
     if (f.kind === "laser") beams += svg; else lines += svg;
     if (e.label) chips += '<span class="eco-chip k-' + f.kind + (own ? " tint" : "") + '" style="left:' + px(g.mid.x - B.x) + ";top:" + px(g.mid.y - B.y) + (own ? ";--kc:" + own : "") + '">' + esc(e.label) + "</span>";
   }
-  // 块的颜色也照 Obsidian 里的（边 + 淡淡的底）；没上色的照旧
-  const box = (n) => "left:" + px(n.x - B.x) + ";top:" + px(n.y - B.y) + ";width:" + px(n.width) + ";height:" + px(n.height) + (n.color ? ";--cc:" + C.cssColor(n.color) : "");
+  // 块的颜色也照 Obsidian 里的（边 + 淡淡的底）；没上色的照旧。卡片和蓄水池写 min-height、带 data-n：字装不下时先往下撑，量过以后按撑高的重画（measure）
+  const box = (n, grow = false) => "left:" + px(n.x - B.x) + ";top:" + px(n.y - B.y) + ";width:" + px(n.width) + (grow ? ";min-height:" : ";height:") + px(n.height) + (n.color ? ";--cc:" + C.cssColor(n.color) : "") + (grow ? '" data-n="' + esc(n.id) : "");
   const tint = (n) => (n.color ? " tint" : "");
   const nodes = canvas.nodes.map((n) => {
     if (n === pool) {
       // 水位不再手填，按最近 7 天记的时间算（js/energy.js，她 2026-11-26 定的）；停上去看怎么算出来的
       const p = C.partsOf(n.text), x = poolEnergy(c), lv = x.level, why = energyText(x);
       // 矮的那种（她的 energy pool 只有 125 × 50）：名字和水位排成一行，不然大数字把名字挤出去
-      return '<div class="eco-pool' + (n.height < 110 ? " small" : "") + '" style="' + box(n) + '" title="' + esc(why) + '" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + lv + '" aria-label="' + esc((p.title || "Reservoir") + ". " + why) + '">' +
+      return '<div class="eco-pool' + (n.height < 110 ? " small" : "") + '" style="' + box(n, true) + '" title="' + esc(why) + '" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + lv + '" aria-label="' + esc((p.title || "Reservoir") + ". " + why) + '">' +
         '<i class="eco-water" style="--lv:' + lv + '%" aria-hidden="true"></i><span class="eco-pt">' + esc(p.title) + "</span>" +
         '<b class="eco-lv num">' + lv + "%</b>" + (p.sub ? '<small class="eco-ps">' + esc(p.sub) + "</small>" : "") + "</div>";
     }
     if (member.has(n.id)) {
       const gid = b.goals[n.id], g = goals.get(gid), p = C.partsOf(n.text);
-      return '<div class="eco-n' + (laser.has(n.id) ? " laser" : "") + (g?.done ? " done" : "") + tint(n) + '"' + (g ? ' data-goal="' + esc(g.id) + '" tabindex="0"' : "") + ' style="' + box(n) + '">' +
+      return '<div class="eco-n' + (laser.has(n.id) ? " laser" : "") + (g?.done ? " done" : "") + tint(n) + '"' + (g ? ' data-goal="' + esc(g.id) + '" tabindex="0"' : "") + ' style="' + box(n, true) + '">' +
         '<span class="eco-t">' + esc(p.title) + "</span>" + (p.sub ? '<small class="eco-s">' + esc(p.sub) + "</small>" : "") + "</div>";
     }
     if (n.type === "group") return '<div class="eco-grp' + tint(n) + '" style="' + box(n) + '">' + (n.label ? "<span>" + esc(n.label) + "</span>" : "") + "</div>";
@@ -100,6 +104,7 @@ function poolEnergy(c) {
 }
 
 export function ecoHTML(c) {
+  lastC = c;
   const list = ecos(), b = current(), rest = loose();
   const input = '<input type="file" class="eco-file" accept=".canvas,application/json" multiple hidden>';
   const restHTML = rest.length ? '<p class="eco-also"><span>' + (list.length ? "Not on the diagram" : "Top-level goals") + "</span>" +
@@ -137,6 +142,23 @@ export function ecoAfterRender() {
   ro?.disconnect();
   ro = new ResizeObserver(size);
   ro.observe(fit);
+  const b = current();
+  if (b?.canvas && !grownBy.has(b.canvas)) document.fonts.ready.then(() => measure(b));
+}
+
+// 量卡片实际多高（字体到了以后）：比 Obsidian 里高的记下来，整块按撑高的重画一次
+function measure(b) {
+  const sec = document.querySelector(".pj-eco");
+  if (!sec || grownBy.has(b.canvas) || current() !== b) return;
+  const grown = {}, at = new Map(b.canvas.nodes.map((n) => [n.id, n]));
+  for (const el of sec.querySelectorAll(".eco-world > [data-n]")) {
+    const n = at.get(el.dataset.n);
+    if (n && el.offsetHeight > n.height + 1) grown[n.id] = el.offsetHeight;
+  }
+  grownBy.set(b.canvas, grown);
+  if (!Object.keys(grown).length || !lastC) return;
+  sec.outerHTML = ecoHTML(lastC);
+  ecoAfterRender();
 }
 
 async function importFiles(files, id = "") {

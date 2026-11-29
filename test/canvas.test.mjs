@@ -193,4 +193,8 @@ test("cards taller here than in Obsidian grow, and the lines follow the new size
   assert.equal(g.nodes[2], cv.nodes[2]);
   assert.equal(C.anchor(g.nodes[0], "bottom").y, 93);
   assert.equal(cv.nodes[0].height, 60, "the stored board is untouched");
+  // 生态圈：以中间为准往上下两边撑，一排卡片的中线不动
+  const c2 = C.withHeights(cv, { a: 100 }, { center: true }).nodes[0];
+  assert.deepEqual([c2.y, c2.height], [-20, 100]);
+  assert.equal(c2.y + c2.height / 2, 30);
 });

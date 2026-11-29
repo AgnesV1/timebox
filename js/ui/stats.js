@@ -338,7 +338,7 @@ function projectsHTML(c, s) {
 }
 
 // ---------- 时间去向：一天 24 小时的饼图 ----------
-// 粗的那圈从 12 点顺时针：各项目 → 没挂计划 → 筛选之外的 → 没记的 → Leisure（停在 12 点左边，S.ringOrder；她 10-31 定的）；外面细的一圈 = 每个项目里深度的那段。
+// 粗的那圈 12 点是分界线：顺时针 各项目 → 没挂计划 → 睡觉（锁死 8 小时）→ 吃饭洗澡 → 筛选之外的 → 没记的；逆时针从 12 点往回是 Leisure（S.ringOrder；她 2026-11-29 定的）；外面细的一圈 = 每个项目里深度的那段。
 // 右边的图例照旧按大类清单的顺序（Build、Work、Friends、Leisure…），On the side 那行紧跟在 Leisure 下面。
 // 项目的颜色和圆盘是一套（js/ui/sun.js）：项目颜色的霓虹版（js/groups.js 的 neon），自己另选的颜色没有霓虹版就调亮（.boost）；
 // 白天底下垫一版错开的藏青，夜里发光（样子在 css 里的 .slice.ink）。
@@ -376,7 +376,7 @@ function hazeHTML(haze, total, mid, color) {
     (still ? "" : arc("haze-glint", glint, mid - glint, ' style="--from:' + (-(mid - glint)).toFixed(3) + ";--to:" + (-at).toFixed(3) + ";--dur:" + Math.max(2.2, Math.min(4.5, 1.8 + len / 8)).toFixed(1) + 's"')) + "</g>";
 }
 
-// 睡觉、吃饭（hidden）算在 24 小时里、不画也不列：剩下的各片铺满一圈（角度按 shown 放大），百分比照旧是占整天的多少
+// 一圈就是整天：睡觉、吃饭洗澡 2026-11-29 起也画出来（以前不画，剩下的各片按 shown 放大铺满）。图例里这两行跟在各项目后面、Everything else / Untracked 前面，和圈上一样
 function pieHTML(c, s, rest, haze = null, filtered = false) {
   const pie = S.clockPie(c, s, { rest, filtered });
   const life = S.lifeOf(c);
@@ -385,7 +385,10 @@ function pieHTML(c, s, rest, haze = null, filtered = false) {
   const leisPlans = new Set(c.projects.filter((p) => groupName(p) === leis).map((p) => p.name));
   const isLeis = (x) => Boolean(leis) && ["project", "none", "more"].includes(x.kind) &&
     (only === "g:" + leis || (x.kind !== "more" && (x.name === leis || (picks.size > 0 && leisPlans.has(x.name)))));
-  const listed = pieParts(pie).filter((x) => !x.hidden);   // 图例：大类清单的顺序
+  const all = pieParts(pie).filter((x) => !x.hidden);
+  const fixed = S.LIFE_ORDER.map((k) => all.find((x) => x.kind === "life" && x.key === k)).filter(Boolean);
+  const tail = all.filter((x) => x.kind === "rest" || x.kind === "blank");
+  const listed = [...all.filter((x) => !fixed.includes(x) && !tail.includes(x)), ...fixed, ...tail];   // 图例：大类清单的顺序 → 睡觉、吃饭洗澡 → Everything else、Untracked
   const parts = S.ringOrder(listed, isLeis);                 // 圈上：Leisure 停在 12 点左边
   const shown = parts.reduce((a, x) => a + x.min, 0);
   const ink = (x) => (x.kind === "project" || x.kind === "none") && Boolean(x.color);   // 用项目颜色的那几片
@@ -425,11 +428,11 @@ function pieHTML(c, s, rest, haze = null, filtered = false) {
   const field = (k, label, unit, v) => "<label><span>" + label + '</span><input class="num" type="number" min="0" max="24" step="0.5" data-life="' + k + '" data-keep="life-' + k + '" value="' + (v ? Math.round(v / 6) / 10 : "") + '" placeholder="' + (k === "deepGoal" ? "none" : "0") + '"><em>' + unit + "</em></label>";
   // 上个月的 On the side 还没填（填 0 也算填了）：Adjust 旁边一个红点（她 10-23 要的）
   const sideDue = !store.sideFilled(S.sideMonths(c.today).slice(-2)[0]);
-  return '<section class="card piecard"><header class="pie-head"><div><h3>Where the time went' + qmark("Each 24-hour day. Sleep and meals count but aren't drawn.") + '</h3><p class="lede">Each 24-hour day.' +
+  return '<section class="card piecard"><header class="pie-head"><div><h3>Where the time went' + qmark("Each 24-hour day. Clockwise from 12: your groups, then sleep (fixed at 8h) and meals. Leisure runs back from 12.") + '</h3><p class="lede">Each 24-hour day.' +
     ' <button type="button" class="link" data-act="life-adjust" aria-expanded="' + adjust + '">' + (adjust ? "Done" : "Adjust") + "</button>" +
     (sideDue ? '<i class="dsc-dot st-due" title="Last month\'s On the side isn\'t filled in" aria-label="Last month\'s On the side isn\'t filled in"></i>' : "") + "</p></div></header>" +
     // Adjust 一个月才开一次：几个默认值 + On the side 都收在这里面，平常不占地方
-    (adjust ? '<div class="life-form">' + field("sleep", "Sleep", "h a day", life.sleep) + field("care", "Meals, dishes, shower", "h a day", life.care) +
+    (adjust ? '<div class="life-form">' + '<p class="life-fixed"><span>Sleep</span><b class="num">' + S.SLEEP / 60 + "</b><em>h a day · fixed</em></p>" + field("care", "Meals, dishes, shower", "h a day", life.care) +
       field("chores", "Chores you don't log", "h a weekend · in Chores", life.chores) + field("deepGoal", "Deep goal", "h a work day", life.deepGoal) + sideRowHTML(c) + "</div>" : "") +
     (pie.total > 0
       ? '<div class="pie-wrap"><div class="pie" data-chart="pie"><svg viewBox="-60 -60 120 120" role="img" aria-label="' + esc(parts.map((x) => x.name + " " + share(x.min, pie.total) + " of the day").join(", ")) + '">' +

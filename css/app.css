@@ -1312,7 +1312,9 @@ body.phone .settings .page-head { margin-top: 4px; }
 .pie-legend .haze-li em { font-style: normal; font-size: 11px; color: var(--muted); }
 .pie-legend em { font-style: normal; text-align: right; color: var(--muted); }
 .life-form { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px; border-radius: 12px; background: var(--surface); font-size: 12.5px; }
-.life-form label { display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 10.5em); align-items: center; gap: 6px; }   /* 单位那一列定宽：几行的输入框对齐 */
+.life-form :is(label, .life-fixed) { display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 10.5em); align-items: center; gap: 6px; }   /* 单位那一列定宽：几行的输入框对齐 */
+.life-fixed { margin: 0; }
+.life-fixed b { font-weight: 600; text-align: center; }   /* 睡觉锁死 8 小时：只写数，不给框（和下面几行的框对齐） */
 .life-form input { padding: 4px 6px; border: var(--b-ctl); text-align: center; }
 .life-form em { font-style: normal; line-height: 1.3; color: var(--muted); }   /* 卡片窄了单位可以折到第二行，不再伸出卡片 */
 .tsheet { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -2977,9 +2979,9 @@ body.phone .mm-ren { font-size: 16px; }
 .eco-world { position: absolute; top: 0; left: max(0px, calc((100% - var(--w) * var(--k, 1) * 1px) / 2)); transform: scale(var(--k, 1)); transform-origin: 0 0; }
 .eco-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 /* 一块 = 最上面一层的一条目标：胶囊形，名字 + 小字；主线指着的那块描蓝、底子淡淡一层蓝（她图里的 4. 增长） */
-.eco-n { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 18px; border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); border-radius: 999px; background: var(--bg); text-align: center; outline-offset: 4px; }
-.eco-t { padding: 1px 4px; border-radius: 4px; font-size: 16px; font-weight: 600; line-height: 1.3; }
-.eco-s { color: var(--muted); font-size: 14px; line-height: 1.3; }
+.eco-n { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 12px; border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); border-radius: 999px; background: var(--bg); text-align: center; outline-offset: 4px; }
+.eco-t { padding: 1px 4px; border-radius: 4px; font-size: 18px; font-weight: 600; line-height: 1.25; }   /* 2026-11-29 她要字大一点（原来 16）：整张图按栏宽缩小（1440 宽的窗口 0.65 倍）。20 会把她那几张挨得近的卡片撑到一起 */
+.eco-s { color: var(--muted); font-size: 16px; line-height: 1.25; }
 .eco-n.done .eco-t { color: var(--muted); text-decoration: line-through; }
 /* 她在 Obsidian 里上了色的块（2026-11-26）：边是那个颜色，底子淡淡一层；主线指着的那块边更粗、底更浓，不再一律描蓝 */
 .eco-n.tint { border-color: var(--cc); background: color-mix(in srgb, var(--cc) 12%, var(--bg)); }
@@ -3000,12 +3002,12 @@ body.phone .mm-ren { font-size: 16px; }
 .eco-pool { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; border: 2px solid var(--ink); border-radius: 28px; background: var(--bg); text-align: center; outline: 2px dashed color-mix(in srgb, var(--ink) 55%, transparent); outline-offset: 6px; }
 .eco-water { position: absolute; left: 0; right: 0; bottom: 0; height: var(--lv); background: color-mix(in srgb, var(--blue) 22%, var(--bg)); border-top: 2px solid color-mix(in srgb, var(--blue) 70%, transparent); transition: height .8s var(--ease); }
 .eco-pool > :not(.eco-water) { position: relative; text-shadow: 0 0 4px var(--bg), 0 0 8px var(--bg); }   /* 水面那条线从字中间穿过时，字还看得清 */
-.eco-pt { font-size: 16px; font-weight: 600; }
+.eco-pt { font-size: 18px; font-weight: 600; }
 .eco-lv { font: 600 44px/1.05 var(--num); letter-spacing: -.02em; }
-.eco-ps { color: var(--muted); font-size: 14px; }
+.eco-ps { color: var(--muted); font-size: 16px; }
 .eco-pool.small { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 0 6px; padding: 2px 8px; }
-.eco-pool.small .eco-pt { font-size: 14px; }
-.eco-pool.small .eco-lv { font-size: 18px; line-height: 1.2; }
+.eco-pool.small .eco-pt { font-size: 16px; }
+.eco-pool.small .eco-lv { font-size: 20px; line-height: 1.2; }
 .eco-pool.small .eco-ps { display: none; }
 [data-theme="dark"] .eco-pool { border-color: #D8D8E4; outline-color: rgba(244, 244, 248, .6); background: #101018; }
 [data-theme="dark"] .eco-water { background: linear-gradient(color-mix(in srgb, var(--blue) 30%, #1B2350), #1B2350); border-top-color: color-mix(in srgb, var(--blue) 80%, transparent); box-shadow: 0 -6px 18px color-mix(in srgb, var(--blue) 25%, transparent); }
@@ -3037,7 +3039,7 @@ body.phone .mm-ren { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { :root:not(.motion-on) .eco-e .eco-fl { display: none; } :root:not(.motion-on) .eco-water { transition: none; } }
 html.fx-off .eco-e .eco-fl { display: none; }
 /* 线上的小签：她写的字，原样 */
-.eco-chip { position: absolute; transform: translate(-50%, -50%); padding: 2px 9px; border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--kc, var(--ink)) 55%, transparent); font: 600 14px var(--num); white-space: nowrap; }
+.eco-chip { position: absolute; transform: translate(-50%, -50%); padding: 2px 9px; border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--kc, var(--ink)) 55%, transparent); font: 600 16px var(--num); white-space: nowrap; }
 .eco-chip.k-laser { --kc: var(--blue); }
 .eco-chip.k-inflow { --kc: var(--ok); }
 .eco-chip.k-leak { --kc: var(--warn); color: var(--warn-text); }
@@ -3047,8 +3049,8 @@ html.fx-off .eco-e .eco-fl { display: none; }
 [data-theme="dark"] .eco-chip.k-inflow { background: color-mix(in srgb, var(--ok) 12%, #0E0E16); color: #CFFFE2; }
 [data-theme="dark"] .eco-chip.tint { background: color-mix(in srgb, var(--kc) 14%, #0E0E16); color: color-mix(in srgb, var(--kc) 45%, #FFFFFF); }
 .eco-grp { position: absolute; box-sizing: border-box; border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 18px; }
-.eco-grp span { position: absolute; left: 14px; top: -10px; padding: 0 6px; background: var(--page); color: var(--muted); font-size: 12.5px; }
-.eco-note { position: absolute; box-sizing: border-box; overflow: hidden; padding: 4px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.eco-grp span { position: absolute; left: 14px; top: -10px; padding: 0 6px; background: var(--page); color: var(--muted); font-size: 14px; }
+.eco-note { position: absolute; box-sizing: border-box; overflow: hidden; padding: 4px; color: var(--muted); font-size: 16px; line-height: 1.5; }
 /* 图例：只列这张图里有的几种，一行排开，线的样子和图里一样 */
 .eco-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 18px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .eco-legend li { display: inline-flex; align-items: center; gap: 8px; }

@@ -10,7 +10,7 @@
 //   Restock（#meals/restock）：规律要换 / 要补的非食物：价格、每隔多久、下次哪天；每样一个 emoji 记号，顶上一排能筛（连 Coming up 一起）；最上面按月列接下来三个月要花的；
 //     底下一块 Buy once = 只买一次的（一条裙子）：价钱、可以不填的日子，买了点 Bought
 //     右边一栏 Big buys = 贵重的东西（相机、电脑）：emoji 类目、什么钱买的、哪天买的、哪天不用了，算一天合多少，越贵的越靠前；汇率在栏里改；能从表格贴进来
-// 「下次采购」手机上也有：顶栏的 🛒 进 #shop，只列要买的东西（不写价钱和说明），在超市里打勾，单子下面是这次采购的备注（只看）；下面挤着一张「Coming up」。
+// 「下次采购」手机上也有：顶栏的 🛒 进 #shop，只列要买的东西（不写价钱和说明），在超市里打勾，单子下面是采购的 Note（只看）；下面挤着一张「Coming up」。
 
 import * as store from "../store.js";
 import * as M from "../meals.js";
@@ -74,6 +74,7 @@ function levelsHTML(lv, allow) {
 // ---------- 页面 ----------
 
 export function mealsHTML(c) {
+  settleNote(c);
   const D = store.meals(), tab = tabOf();
   const head = '<header class="page-head"><div><h2>Meals</h2></div><div class="tools"><nav class="mtabs">' +
     TABS.map(([k, l, href]) => '<a class="nav' + (tab === k ? " on" : "") + '" href="' + href + '">' + l + "</a>").join("") + "</nav>" +
@@ -84,9 +85,18 @@ export function mealsHTML(c) {
 
 // #shop：只有「下次采购」的单子（手机从顶栏的 🛒 进来）
 export function shopHTML(c, phone) {
+  settleNote(c);
   const head = phone ? '<header class="phead"><div class="l"><a class="nav" href="#today">‹ Today</a></div></header>'
     : '<header class="page-head"><div><h2>Shop</h2></div><div class="tools"><a class="nav" href="#meals">Meals</a></div></header>';
   return '<div class="meals shop-page' + (phone ? " phone-shop" : "") + '">' + head + nextShopHTML(store.meals(), c, phone) + comingHTML(store.meals(), c) + "</div>";
+}
+
+// 采购的 Note：画之前先把轮到的那几周（下次采购那周和更早的）写的 note 接进来（M.noteMerge）
+function settleNote(c) {
+  const D = store.meals(), w0 = planWeek(c.today);
+  const L = M.nextShop(D, c.today, w0, store.mealPrefs().shopDay);
+  const m = M.noteMerge(D, store.shopNote(), L ? L.start : addDays(w0, 7), w0);
+  if (m) store.mergeShopNote(m);
 }
 
 // 手机顶栏 🛒 上的数字：下次采购还剩几样没买
@@ -109,7 +119,7 @@ function introHTML(onGroceries = false) {
 function nextShopHTML(D, c, phone) {
   const pr = store.mealPrefs();
   const L = M.nextShop(D, c.today, planWeek(c.today), pr.shopDay);
-  if (!L) return '<section class="mcard nextshop"><header><h3>Next shop</h3><span class="msub">Both weeks are shopped or skipped.</span></header></section>';
+  if (!L) return '<section class="mcard nextshop"><header><h3>Next shop</h3><span class="msub">Both weeks are shopped or skipped.</span></header>' + memoHTML(phone) + "</section>";
   const n = diffDays(c.today, L.shop);
   const when = n > 1 ? fmtDay(L.shop) + " · in " + n + " days" : n === 1 ? "Tomorrow" : n === 0 ? "Today" : fmtDay(L.shop) + " · " + -n + (n === -1 ? " day ago" : " days ago");
   const budget = Number(pr.budget) || 0;
@@ -138,18 +148,19 @@ function nextShopHTML(D, c, phone) {
     (L.count ? '<button type="button" class="btn primary" data-act="shopped" data-week="' + L.start + '">Mark shopped</button>' : "") + "</header>" +
     (L.count ? '<div class="mstores">' + L.groups.map((g) => "<section><h4>" + esc(g.store || "Anywhere") + (phone ? "" : " <small>" + money(g.cost) + "</small>") + "</h4><ul>" + g.items.map(phone ? phoneRow : row).join("") + "</ul></section>").join("") + "</div>"
       : '<p class="msub">Nothing to buy yet — put some boxes on the days.</p>') +
-    memoHTML(D, L.start, phone) +
+    memoHTML(phone) +
     (L.staples.length && !phone ? '<p class="msub staples">Have at home: ' + L.staples.map((i) => esc(i.name)).join(", ") + "</p>" : "") +
     (phone || !Object.keys(D.ing).length ? "" : '<div class="shopadd"><select data-act="shop-add" data-week="' + L.start + '" aria-label="Add a grocery to this shop">' + ingOptions(D, "", "+ Add something else…") + "</select></div>") +
     "</section>";
 }
 
-// 这次采购的备注：电脑上一个大框，边写边存；手机上只看。标了 Shopped 就清掉
-function memoHTML(D, start, phone) {
-  const text = M.shopMemo(D, D.week[start]);
+// 采购的 Note（她 2026-11-29 要的：原来叫 Notes for this shop）：只有一份，电脑上一个大框，边写边存；手机上只看。
+// 标了 Shopped 也不清，她自己改；Later 那几周写的 note 轮到那一周就自动接到后面（settleNote）
+function memoHTML(phone) {
+  const text = String(store.shopNote()?.text || "");
   if (phone) return text.trim() ? '<p class="shopmemo-text">' + esc(text) + "</p>" : "";
-  return '<label class="shopmemo"><span class="msub">Notes for this shop</span><textarea data-act="shop-memo" data-week="' + start + '" data-keep="smemo-' + start + '" rows="' + Math.min(8, Math.max(3, text.split("\n").length + 1)) +
-    '" placeholder="Which vegetables, which cut, anything to look for… Cleared when you mark it shopped.">' + esc(text) + "</textarea></label>";
+  return '<label class="shopmemo"><span class="msub">Note</span><textarea data-act="shop-note" data-keep="snote" rows="' + Math.min(8, Math.max(3, text.split("\n").length + 1)) +
+    '" placeholder="Which vegetables, which cut, anything to look for… Stays until you change it. Notes from Later join in when their week comes up.">' + esc(text) + "</textarea></label>";
 }
 
 // ---------- Plan ----------
@@ -743,7 +754,7 @@ function markShopped(start) {
   store.saveWeek(start, (w) => {
     const got = { ...(w.got || {}) };
     for (const g of L.groups) for (const r of g.items) if (!r.state) got[r.ing.id] = { n: r.n };
-    return { got, shopped: true, memo: "", notes: undefined };   // 这次的备注用完了：连同旧的逐条备注一起清掉
+    return { got, shopped: true };   // Note 不跟着清（她 2026-11-29 说的：做完了也是她自己改）
   }, "Shopped ✓");
 }
 
@@ -835,7 +846,7 @@ export function initMeals(rerender) {
     });
   });
   // 这次采购的备注：边写边存进这一周（不重画）
-  on(document, "input", ".meals textarea[data-act=shop-memo]", (e, el) => store.saveWeek(el.dataset.week, { memo: el.value, notes: undefined }, "", { quiet: true }));
+  on(document, "input", ".meals textarea[data-act=shop-note]", (e, el) => store.saveShopNote(el.value));
   on(document, "change", ".meals select[data-act=shop-add]", (e, el) => {
     const id = el.value;
     if (id) store.saveWeek(el.dataset.week, (w) => ({ extra: { ...(w.extra || {}), [id]: (Number(w.extra?.[id]) || 0) + 1 } }));

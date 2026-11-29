@@ -358,6 +358,19 @@ export function shopMemo(D, w) {
     .map(([id, text]) => { const name = ingById(D, id)?.name; return (name ? name + ": " : "") + String(text).trim(); }).join("\n");
 }
 
+// 采购的 Note（她 2026-11-29 要的，取代上面那个每次采购一份、Mark shopped 就清掉的备注）：只有一份（Settings 的 meal-note = { text, from }），
+// 标了 Shopped 也不动，她自己改。Later 那几周写的 note，轮到那一周（那周 ≤ upTo，upTo = 下次采购的那周）就接到 Note 后面，那周的 note 清掉（不会接第二次）；
+// from = 开始用 Note 的那周，更早的周是以前的事，不接。还没有这份 Note 时（note = null）：from = w0，这次采购原来的备注（memo）当开头。
+// 返回要写的 { text, from, take: [接过来的那几周] }；没什么要改的返回 null
+export function noteMerge(D, note, upTo, w0) {
+  const from = note?.from || w0;
+  const take = Object.values(D.week).filter((w) => w.id >= from && w.id <= upTo && String(w.note || "").trim()).map((w) => w.id).sort();
+  if (note && !take.length) return null;
+  const head = note ? String(note.text || "") : shopMemo(D, D.week[upTo]);
+  const text = [head.replace(/\s+$/, ""), ...take.map((id) => String(D.week[id].note).trim())].filter(Boolean).join("\n");
+  return { text, from, take };
+}
+
 // 下次去买：这周和下周里第一个还没买（没标 Shopped、没跳过）的；这周剩下的日子什么都不缺就看下周
 export function nextShop(D, today, w0, shopDay) {
   for (const start of [w0, addDays(w0, 7)]) {

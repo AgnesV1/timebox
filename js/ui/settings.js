@@ -20,14 +20,14 @@ export function settingsHTML(phone) {
   const order = pr.weekStartsOn === "sunday" ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
   const st = sync.getStatus();
 
-  const sheet = '<section class="card"><h3>Google Sheet</h3>' +
+  const sheet = '<section class="card" id="set-sheet"><h3>Google Sheet</h3>' +
     '<label class="field"><span>Apps Script URL</span><input data-local="url" value="' + esc(l.url) + '" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>' +
     '<label class="field"><span>Secret (same as SECRET in Code.gs)</span><input data-local="secret" type="password" value="' + esc(l.secret) + '" autocomplete="off"></label>' +
     '<p class="hint">The Sheet holds your data; this device keeps an offline copy. Both stay in this browser only — they are never in the code.</p>' +
     '<div class="btns"><button type="button" class="btn primary" data-act="sync">' + icon("sync") + ' Sync now</button><button type="button" class="btn" data-act="full">Reload everything from the Sheet</button>' +
     '<span class="sync-status' + (st.bad ? " bad" : "") + '" data-sync-status>' + esc(st.text) + "</span></div></section>";
 
-  const time = '<section class="card"><h3>Time</h3>' +
+  const time = '<section class="card" id="set-time"><h3>Time</h3>' +
     '<label class="field small"><span>Minutes per day (default)</span><input data-cap="default" class="num" type="number" min="0" step="15" value="' + esc(cap.default) + '"></label>' +
     '<div class="field"><span>By weekday — leave empty to use the default, 0 = rest day</span><div class="weekly">' +
     order.map((d) => '<label><b>' + WEEKDAYS[d] + '</b><input data-week="' + d + '" class="num" type="number" min="0" step="15" placeholder="' + esc(cap.default) + '" value="' + (weekly.length === 7 && weekly[d] !== cap.default ? esc(weekly[d]) : "") + '"></label>').join("") +
@@ -37,16 +37,8 @@ export function settingsHTML(phone) {
     '<label class="check"><input type="checkbox" data-pref="level"' + (pr.level !== false ? " checked" : "") + "> Even out the load across projects (recommended)</label>" +
     '<p class="hint">Staying up past midnight still counts as the same day until the time above.</p></section>';
 
-  // 低谷开关（她 2026-11-30 要的）：点一个 = 从今天起这么多天是低谷，Projects 页生态圈中间那块温和地说一句；到期自己没了，不留记录（store.setLow）
-  const lw = store.lowNow();
-  const LOW_BTN = [["period", "Period · 3 days"], ["winter", "Winter · 1 month"], ["busy", "Something going on · 1 week"]];
-  const low = '<section class="card"><h3>Low stretch</h3>' +
-    (lw ? '<p class="low-now">' + esc(LOW_BTN.find(([k]) => k === lw.kind)[1].split(" · ")[0]) + " · until <b>" + fmtShort(lw.until) + '</b> <button type="button" class="link" data-low-clear>End now</button></p>' : "") +
-    '<div class="btns">' + LOW_BTN.map(([k, l]) => '<button type="button" class="btn" data-low="' + k + '" aria-pressed="' + (lw?.kind === k) + '">' + l + "</button>").join("") + "</div>" +
-    '<p class="hint">For a stretch when slower is normal. The Projects page says so quietly where the energy pool was. It ends on its own and leaves nothing behind; tap again to start it over from today.</p></section>';
-
   // 白天夜里不在这儿选了：跟着钟点走，想换就点那颗日月（js/main.js）
-  const look = '<section class="card"><h3>Look</h3>' +
+  const look = '<section class="card" id="set-look"><h3>Look</h3>' +
     '<p class="hint look-hint">Day from 6:00, night from 18:00. Tap the sun or moon to switch until the next six o\'clock.</p>' +
     '<label class="check"><input type="checkbox" data-local-check="fx"' + (l.fx !== false ? " checked" : "") + "> Sparkles and confetti</label>" +
     // 系统开着「减少动态」时，动效默认收着；勾上这个照常动（js/calm.js）。只在这台设备上
@@ -54,22 +46,22 @@ export function settingsHTML(phone) {
     (systemReduces() ? '<p class="hint">This device is asking for reduced motion' + (l.motion === true ? ", and animations play anyway." : ", so springs, page changes and moving waves are paused.") + "</p>" : "") +
     "</section>";
 
-  const read = '<section class="card"><h3>Reading</h3>' +
+  const read = '<section class="card" id="set-reading"><h3>Reading</h3>' +
     '<label class="field"><span>Link to your reading Sheet</span><input data-reading-url value="' + esc(store.setting("reading")?.url || "") + '" placeholder="https://docs.google.com/spreadsheets/d/…/edit" autocomplete="off" spellcheck="false"></label>' +
     '<p class="hint">New entries from the Reading page go to a <b>Want</b> tab in that Sheet (made if it isn\'t there). Search looks through every tab — wherever a row says Name. The Sheet can stay private: it only has to be editable by the Google account your 苦昼短 Sheet belongs to.</p></section>';
 
   // 记账：单独一张 Google 表格（js/spend.js）。新建一个空白的、把链接贴进来；第一次同步时脚本自己建好几页
-  const spendCard = '<section class="card"><h3>Spending</h3>' +
+  const spendCard = '<section class="card" id="set-spending"><h3>Spending</h3>' +
     '<label class="field"><span>Link to your spending Sheet</span><input data-spend-url value="' + esc(store.setting("spend")?.url || "") + '" placeholder="https://docs.google.com/spreadsheets/d/…/edit" autocomplete="off" spellcheck="false"></label>' +
     '<p class="hint">Make a blank Google Sheet and paste its link here. The first sync sets up <b>Transactions</b>, <b>Budgets</b> and <b>Categories</b> tabs — you can edit them there too. Same as reading: it can stay private, as long as the account your 苦昼短 Sheet belongs to can edit it.</p></section>';
 
-  const backup = '<section class="card"><h3>Backup</h3><p class="hint">Everything is in your Sheet already. This saves a copy of this device\'s data as a file.</p>' +
+  const backup = '<section class="card" id="set-backup"><h3>Backup</h3><p class="hint">Everything is in your Sheet already. This saves a copy of this device\'s data as a file.</p>' +
     '<button type="button" class="btn" data-act="export">Export JSON</button></section>';
 
   // 各个大类：算不算季度表的 progress、算不算成长（全部 / 只算 Deep，剩下的是 Relax）、任务能不能选「和谁」、加任务时能不能从灵感池里挑、Projects 页上看它什么；每周四个门槛（小时）
   const wk = { ...WEEKLY, ...(store.setting("weekly", {}) || {}) };
   const hours = (k) => '<input class="num" type="number" min="0" step="1" data-wk="' + k + '" value="' + (Number(wk[k]) > 0 ? Math.round(Number(wk[k]) / 6) / 10 : "") + '" placeholder="off">';
-  const groups = '<section class="card"><h3>Projects</h3><p class="hint">What each project counts towards. Rename, recolour and add projects on the Projects page.</p>' +
+  const groups = '<section class="card" id="set-projects"><h3>Projects</h3><p class="hint">What each project counts towards. Rename, recolour and add projects on the Projects page.</p>' +
     '<div class="table-wrap"><table class="gtable"><thead><tr><th>Project</th><th>Progress <small>quarter sheet</small></th><th>Growth <small>weekly check</small></th><th>With… <small>pick people</small></th><th>Ideas <small>pick from the pool</small></th><th>Watch <small>on Projects</small></th></tr></thead><tbody>' +
     store.groups().map((g) => '<tr data-group="' + esc(g.name) + '"><th><i class="gdot" style="background:' + esc(g.color || "var(--c-None)") + '"></i>' + esc(g.name) + "</th>" +
       '<td><input type="checkbox" data-gf="labor"' + (g.labor ? " checked" : "") + ' aria-label="Counts as progress"></td>' +
@@ -86,11 +78,11 @@ export function settingsHTML(phone) {
   const sc = store.scoreSetup(), cols = sc.defs.map((d) => d.col);
   const scoreState = !sc.text.trim() ? "" : (cols.length ? cols.length + (cols.length === 1 ? " column: " : " columns: ") + cols.join(", ") + "." : "No columns yet.") +
     (sc.bad.length ? " Skipped line " + sc.bad.join(", ") + " — it needs a name of its own, and note is the box under the rows." : "");
-  const quarter = '<section class="card"><h3>Quarter sheet</h3>' +
+  const quarter = '<section class="card" id="set-quarter"><h3>Quarter sheet</h3>' +
     '<label class="field"><span>Link to the Sheet with your quarter tabs</span><input data-quarter="url" value="' + esc(q.url || "") + '" placeholder="https://docs.google.com/spreadsheets/d/…/edit" autocomplete="off" spellcheck="false"></label>' +
     '<p class="hint">Each day from the day you link it, two cells are filled on the tab named like <b>2026 Q4</b>: <b>progress</b> (hours on projects ticked above × 10) and <b>focus</b> (◆ Deep hours ÷ 10). Earlier days are left alone.</p>' +
     (q.url && l.quarterNote ? '<p class="hint qnote">' + esc(l.quarterNote) + "</p>" : "") +
-    '<h4 class="dsc-set">Daily scores</h4>' +
+    '<h4 class="dsc-set" id="set-scores">Daily scores</h4>' +
     '<label class="field"><span>One line per column, as it\'s named on the tab</span><textarea data-score-set="text" data-keep="score-set-text" rows="9" spellcheck="false" placeholder="gym · moving · 3–15 · 3 stayed in · 5 usual · 8 walk out">' + esc(sc.text) + "</textarea></label>" +
     '<p class="hint">Pieces split by <b>·</b> or <b>|</b>: the column name · what it means · the usual range · then each choice as a number and a few words. They show on Today from the day you add them; what you pick goes into that column, and the box under them into <b>note</b>. Nothing else on the tab changes.</p>' +
     (scoreState ? '<p class="hint">' + esc(scoreState) + "</p>" : "") +
@@ -100,7 +92,7 @@ export function settingsHTML(phone) {
   const use = store.storage(), cut = isoOf(Number(store.today().slice(0, 4)) - 1, 1, 1);
   const room = !isFinite(use.daysLeft) ? "Nothing logged in the last 7 days."
     : "At the pace of the last 7 days (" + use.recent + (use.recent === 1 ? " task" : " tasks") + ") there's room for about " + (use.daysLeft > 730 ? Math.round(use.daysLeft / 365) + " years" : use.daysLeft > 60 ? Math.round(use.daysLeft / 30) + " months" : Math.round(use.daysLeft) + " days") + ".";
-  const storage = '<section class="card' + (use.warn ? " warn" : "") + '"><h3>Storage</h3>' +
+  const storage = '<section class="card' + (use.warn ? " warn" : "") + '" id="set-storage"><h3>Storage</h3>' +
     '<p class="st-line"><b class="num">' + use.tasks.toLocaleString("en") + "</b> tasks on this device · <b class=\"num\">" + (use.used / 1e6).toFixed(2) + " MB</b> of about " + use.limit / 1e6 + " MB</p>" +
     '<div class="st-meter"><i style="width:' + Math.min(100, (use.used / use.limit) * 100).toFixed(1) + '%"></i></div>' +
     '<p class="hint">' + (use.full ? "<b>This device is full</b> — new changes aren't being saved here. Archive below to make room." : room) + "</p>" +
@@ -111,7 +103,30 @@ export function settingsHTML(phone) {
     return '<div class="settings phone-settings"><header class="phead"><div class="l"><a class="nav" href="#today">‹ Today</a></div></header>' +
       '<header class="page-head"><div><h2>Settings</h2></div></header>' + look + sheet + "</div>";
   }
-  return '<div class="settings"><header class="page-head"><div><h2>Settings</h2></div></header>' + sheet + time + low + groups + quarter + read + spendCard + look + storage + backup + "</div>";
+  setTimeout(spy, 0);   // 画完马上亮一下现在看的那一块（重画时停在原来滚到的地方，不等下一次滚动）
+  return '<div class="settings"><header class="page-head"><div><h2>Settings</h2></div></header><div class="set-wrap"><div class="set-main">' +
+    sheet + quarter + read + spendCard + time + groups + look + storage + backup + "</div>" + navHTML() + "</div></div>";
+
+}
+
+// 右边的导航（电脑；她 2026-11-30 要「层级分明」）：三组，每组下面是卡片，卡片里的小节再缩进一层。
+// 点了滚到那一块；滚动时亮着现在看的那一块（spy）。卡片的顺序和这里一样
+const NAV = [["Sync", [["set-sheet", "Google Sheet"], ["set-quarter", "Quarter sheet", [["set-scores", "Daily scores"]]], ["set-reading", "Reading"], ["set-spending", "Spending"]]],
+  ["Planning", [["set-time", "Time"], ["set-projects", "Projects"]]],
+  ["This device", [["set-look", "Look"], ["set-storage", "Storage"], ["set-backup", "Backup"]]]];
+function navHTML() {
+  const item = (id, label, sub) => '<button type="button"' + (sub ? ' class="set-sub"' : "") + ' data-set-go="' + id + '">' + esc(label) + "</button>";
+  return '<nav class="set-nav" aria-label="Settings sections">' + NAV.map(([g, items]) => '<p class="set-nav-g">' + esc(g) + "</p>" +
+    items.map(([id, l, subs]) => item(id, l, false) + (subs || []).map(([sid, sl]) => item(sid, sl, true)).join("")).join("")).join("") + "</nav>";
+}
+// 亮哪一块：标题已经滚到窗口上面 120px 以内的最后一块（都还没到就第一块）
+function spy() {
+  const nav = document.querySelector(".set-nav");
+  if (!nav) return;
+  const btns = [...nav.querySelectorAll("[data-set-go]")];
+  let on = btns[0];
+  for (const b of btns) { const el = document.getElementById(b.dataset.setGo); if (el && el.getBoundingClientRect().top <= 120) on = b; }
+  btns.forEach((b) => b.toggleAttribute("aria-current", b === on));
 }
 
 // 每周那一排：全空 = 每天都用默认值；填了几个就只改那几天
@@ -132,6 +147,13 @@ function saveSpendLink(value) {
 }
 
 export function initSettings() {
+  on(document, "click", ".settings [data-set-go]", (e, el) => {
+    const go = document.getElementById(el.dataset.setGo);
+    if (go) go.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  let spyQueued = false;
+  addEventListener("scroll", () => { if (spyQueued) return; spyQueued = true; requestAnimationFrame(() => { spyQueued = false; spy(); }); }, { passive: true });
+  addEventListener("hashchange", () => setTimeout(spy, 50));
   on(document, "change", ".settings [data-local]", (e, el) => {
     store.setLocal({ [el.dataset.local]: el.value.trim(), ...(el.dataset.local === "url" ? { serverVersion: 0 } : {}) });   // 换了表格：重新问它是哪一版
     if (el.dataset.local === "url" || el.dataset.local === "secret") sync.sync({ full: true });
@@ -182,8 +204,6 @@ export function initSettings() {
     if (store.setting("quarter", null)?.url) sync.sync();
   });
 
-  on(document, "click", ".settings [data-low]", (e, el) => store.setLow(el.dataset.low));
-  on(document, "click", ".settings [data-low-clear]", () => store.clearLow());
   on(document, "click", ".settings [data-act]", (e, el) => {
     const act = el.dataset.act;
     if (act === "archive") {

@@ -95,12 +95,15 @@ function loose() {
 // 悬停看是哪几样，一样样拖到图上的块，拖完数字没了再 × 删掉（删的时候还挂着的，下面那几条就没有上级了）
 const under = (g) => store.goals().filter((x) => x.up === g.id).length + (Array.isArray(g.by) ? g.by.length : 0);
 
-// 低谷开关开着时说的那句（Settings 的 Low stretch，store.lowNow）：标题旁边一行，蓄水池那块停上去也是这句
+// 低谷开关（她 2026-11-30 要的，放在生态圈标题这一行，提示也在这儿；store.lowNow / setLow）：标题旁边一行，蓄水池那块停上去也是这句
 const LOW_WHY = { period: "period", winter: "winter", busy: "something's going on" };
 const lowText = (lw) => "Low stretch · " + LOW_WHY[lw.kind] + ", until " + fmtShort(lw.until) + ". Slower is normal — go easy.";
+// 没开：淡字 Low stretch + 三个淡底小签（点了 = 从今天起 3 天 / 一个月 / 一周）；开着：那句提示 + End。到期自己没了（store.settleLow）
+const LOW_BTN = [["period", "Period", "3 days"], ["winter", "Winter", "1 month"], ["busy", "Something on", "1 week"]];
 function lowHTML() {
   const lw = store.lowNow();
-  return lw ? '<span class="eco-low">☾ ' + esc(lowText(lw)) + "</span>" : "";
+  if (lw) return '<span class="eco-low">☾ ' + esc(lowText(lw)) + ' <button type="button" class="link" data-low-clear>End</button></span>';
+  return '<span class="eco-lowset"><span>Low stretch</span>' + LOW_BTN.map(([k, l, d]) => '<button type="button" class="chip" data-low="' + k + '" title="' + l + ": " + d + ' from today, then it goes away">' + l + " <small>" + d + "</small></button>").join("") + "</span>";
 }
 
 export function ecoHTML(c) {
@@ -176,6 +179,8 @@ async function importFiles(files, id = "") {
 }
 
 export function initEco() {
+  on(document, "click", ".pj-eco [data-low]", (e, el) => store.setLow(el.dataset.low));
+  on(document, "click", ".pj-eco [data-low-clear]", () => store.clearLow());
   on(document, "click", ".pj-eco [data-act]", (e, el) => {
     const act = el.dataset.act, b = current();
     if (act === "eco-import" || act === "eco-replace") {

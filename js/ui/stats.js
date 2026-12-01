@@ -13,7 +13,7 @@ import * as store from "../store.js";
 import * as S from "../stats.js";
 import * as E from "../engine.js";
 import { esc, on, icon } from "../dom.js";
-import { fmtHours, fmtShort, fmtDay, WEEKDAYS, MONTHS, MONTHS_LONG, weekday, addDays, diffDays, quarterOf, daysInMonth } from "../dates.js";
+import { fmtHours, fmtShort, fmtDay, WEEKDAYS, MONTHS, MONTHS_LONG, weekday, addDays, diffDays, quarterOf } from "../dates.js";
 import { groupsOf, showChartTip, hideChartTip } from "./common.js";
 import { hourLabel, REST_BLOCK, COMMUTE_BLOCKS } from "../day.js";
 import { neon } from "../groups.js";
@@ -118,11 +118,9 @@ function goalHTML(c) {
   const names = S.coreGroups(c);
   const done = names.reduce((a, x) => a + S.summarize(S.onlyGroup(c, x), ym + "-01", c.today).spent, 0);
   const { gap } = S.monthGap(hours * 60, done, c.today);
-  // 设了目标：一根细条 = 做了多少 / 目标，竖线 = 按日子今天该到哪（到昨天过了几天 ÷ 本月天数，和 gap 同一个算法）
-  const days = daysInMonth(ym + "-01"), dayN = Number(c.today.slice(8)) - 1;
-  const bar = hours ? '<span class="ss-gbar" title="' + fmtHours(done) + " of " + fmtHours(hours * 60) + '"><i style="width:' + Math.min(100, (done / (hours * 60)) * 100).toFixed(1) + '%"></i><u style="left:' + ((dayN / days) * 100).toFixed(1) + '%"></u></span>' : "";
-  return '<span class="ss-goal">' + MONTHS[Number(ym.slice(5)) - 1] + ' goal <input class="ss-goal-in num" type="text" inputmode="decimal" autocomplete="off" data-keep="st-goal" value="' + (hours || "") + '" aria-label="This month\'s goal in hours">h' + bar +
-    (hours ? ' · gap <b class="num ss-gap' + (gap < 0 ? " neg" : "") + '">' + (gap < 0 ? "−" : "+") + fmtHours(Math.abs(gap)) + "</b>" : "") + "</span>";
+  // 只写 gap（她 2026-11-30：gap 本身就是和预期进度的差，不要细条和竖线）；停上去看做了多少 / 目标
+  return '<span class="ss-goal">' + MONTHS[Number(ym.slice(5)) - 1] + ' goal <input class="ss-goal-in num" type="text" inputmode="decimal" autocomplete="off" data-keep="st-goal" value="' + (hours || "") + '" aria-label="This month\'s goal in hours">h' +
+    (hours ? ' · gap <b class="num ss-gap' + (gap < 0 ? " neg" : "") + '" title="' + fmtHours(done) + " of " + fmtHours(hours * 60) + ' done">' + (gap < 0 ? "−" : "+") + fmtHours(Math.abs(gap)) + "</b>" : "") + "</span>";
 }
 
 // 柱子 / 热力图右上角：Build | All

@@ -1,6 +1,6 @@
 // 每天的打分（电脑今天页右栏，开始日到今天）：有哪几列、每列几档是 Settings 里自己写的那段（js/scores.js）。
 // 一列一块：上面一行是名字、意思和一格只有下划线的数字（也能自己敲，0、7、9 都行，灰字是平常的范围），下面一行是几档
-// （字，和名字左边对齐；点一下 = 填上那个数，再点一下 = 清掉）；底下一格 note。全是改完就存（change），
+// （字，和名字左边对齐；点一下 = 填上那个数，再点一下 = 清掉）；底下一格 note。顶上一行右边一个红的 Period（这天来月经了）。全是改完就存（change），
 // 同步时写进季度表那天那一行（js/sync.js 的 quarter）。几列都有数了马上收成一行摘要，点 Edit 再展开、Done 收回去。
 // 日历里还没填满的过去日子有红点（js/ui/calendar.js）。手机上没有这块。
 
@@ -15,7 +15,11 @@ export function scoreHTML(c, d) {
   const set = store.scoreSetup();
   if (!SC.inRange(set, d, c.today)) return "";
   const rec = store.scoreOf(d), v = rec?.v || {}, done = SC.filled(set.defs, v), msg = store.local().scoreNote;
-  const head = '<div class="dsc-head"><span>' + (d === c.today ? "How was today?" : "How was the day?") + "</span>" + (done ? '<b title="All filled in">✓</b>' : "") + "</div>";
+  // 顶上一行右边：红的 Period（这天来月经了，点一下标上 / 取消；收起和展开都在），再右边填满了的 ✓
+  const per = store.isPeriodDay(d);
+  const head = '<div class="dsc-head"><span>' + (d === c.today ? "How was today?" : "How was the day?") + "</span>" +
+    '<button type="button" class="dsc-per" data-dsc-period aria-pressed="' + per + '" title="' + (per ? "Marked: period · click to clear" : "Mark this day: period") + '">Period</button>' +
+    (done ? '<b title="All filled in">✓</b>' : "") + "</div>";
   const tail = msg ? '<p class="dsc-msg">' + esc(msg) + "</p>" : "";
   if (done && editing !== d) {
     return '<section class="dsc" data-dsc-date="' + d + '" aria-label="Scores for the day">' + head +
@@ -41,6 +45,7 @@ export function initScores(rerender) {
   // 收好的一行摘要 → Edit 展开（填满了也不马上收）；Done / 换到别的页 → 收回去
   on(document, "click", "[data-dsc-edit]", (e, el) => { editing = dateOf(el) || ""; rerender(); });
   on(document, "click", "[data-dsc-fold]", () => { editing = ""; rerender(); });
+  on(document, "click", "[data-dsc-period]", (e, el) => { const d = dateOf(el); if (d) store.togglePeriod(d); });
   addEventListener("hashchange", () => { editing = ""; });
 
   // 点一档：填上它的数；已经是这个数了 = 清掉。右边那格先改好：整页重画时带 data-keep 的格子照重画前的样子放回去

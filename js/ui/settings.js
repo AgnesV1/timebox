@@ -37,6 +37,14 @@ export function settingsHTML(phone) {
     '<label class="check"><input type="checkbox" data-pref="level"' + (pr.level !== false ? " checked" : "") + "> Even out the load across projects (recommended)</label>" +
     '<p class="hint">Staying up past midnight still counts as the same day until the time above.</p></section>';
 
+  // 低谷开关（她 2026-11-30 要的）：点一个 = 从今天起这么多天是低谷，Projects 页生态圈中间那块温和地说一句；到期自己没了，不留记录（store.setLow）
+  const lw = store.lowNow();
+  const LOW_BTN = [["period", "Period · 3 days"], ["winter", "Winter · 1 month"], ["busy", "Something going on · 1 week"]];
+  const low = '<section class="card"><h3>Low stretch</h3>' +
+    (lw ? '<p class="low-now">' + esc(LOW_BTN.find(([k]) => k === lw.kind)[1].split(" · ")[0]) + " · until <b>" + fmtShort(lw.until) + '</b> <button type="button" class="link" data-low-clear>End now</button></p>' : "") +
+    '<div class="btns">' + LOW_BTN.map(([k, l]) => '<button type="button" class="btn" data-low="' + k + '" aria-pressed="' + (lw?.kind === k) + '">' + l + "</button>").join("") + "</div>" +
+    '<p class="hint">For a stretch when slower is normal. The Projects page says so quietly where the energy pool was. It ends on its own and leaves nothing behind; tap again to start it over from today.</p></section>';
+
   // 白天夜里不在这儿选了：跟着钟点走，想换就点那颗日月（js/main.js）
   const look = '<section class="card"><h3>Look</h3>' +
     '<p class="hint look-hint">Day from 6:00, night from 18:00. Tap the sun or moon to switch until the next six o\'clock.</p>' +
@@ -103,7 +111,7 @@ export function settingsHTML(phone) {
     return '<div class="settings phone-settings"><header class="phead"><div class="l"><a class="nav" href="#today">‹ Today</a></div></header>' +
       '<header class="page-head"><div><h2>Settings</h2></div></header>' + look + sheet + "</div>";
   }
-  return '<div class="settings"><header class="page-head"><div><h2>Settings</h2></div></header>' + sheet + time + groups + quarter + read + spendCard + look + storage + backup + "</div>";
+  return '<div class="settings"><header class="page-head"><div><h2>Settings</h2></div></header>' + sheet + time + low + groups + quarter + read + spendCard + look + storage + backup + "</div>";
 }
 
 // 每周那一排：全空 = 每天都用默认值；填了几个就只改那几天
@@ -174,6 +182,8 @@ export function initSettings() {
     if (store.setting("quarter", null)?.url) sync.sync();
   });
 
+  on(document, "click", ".settings [data-low]", (e, el) => store.setLow(el.dataset.low));
+  on(document, "click", ".settings [data-low-clear]", () => store.clearLow());
   on(document, "click", ".settings [data-act]", (e, el) => {
     const act = el.dataset.act;
     if (act === "archive") {

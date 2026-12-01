@@ -515,10 +515,10 @@ export function buildGroup(ctx) {
 }
 // Build + Work + Chores（大类清单里有的才算）：本月目标和日历 Year 的总量都看这几个，和 Stats 顶上那条同一个说法
 export const coreGroups = (ctx) => [...new Set([buildGroup(ctx), "Work", "Chores"])].filter((x) => x && (ctx.groups || []).some((g) => g.name === x));
-// 本月目标（Stats 顶上那条右边，她 2026-11-05 要的）：到昨天为止本该做到「目标 × 过了几天 ÷ 本月天数」，
-// 实际比它多就是正的、少就是负的；今天做的算超出，1 号是 0。都是分钟
+// 本月目标（Stats 顶上那条右边，她 2026-11-05 要的）：到今天结束本该做到「目标 × 几号 ÷ 本月天数」，
+// 实际比它多就是正的、少就是负的。今天也算进去（她 2026-11-30 说的：最后一天要显示完整的 gap，就是目标还差多少）。都是分钟
 export function monthGap(goal, done, today) {
-  const expected = (goal * (Number(today.slice(8)) - 1)) / daysInMonth(startOfMonth(today));
+  const expected = (goal * Number(today.slice(8))) / daysInMonth(startOfMonth(today));
   return { expected, gap: done - expected };
 }
 

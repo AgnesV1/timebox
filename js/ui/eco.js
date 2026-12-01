@@ -1,6 +1,6 @@
 // Projects 页最下面的生态圈（她 2026-11-26 要的：取消 North star 那段字，换成「蓄水池 + 星型生态圈 + Laser Beam」那张图）。
 // 图在 Obsidian 白板里画（.canvas），导进来；一种侧重（破局 / 扎根 / 复利 / 过载警示……）一个文件，上面一排切换（记在这台设备上：local.ecoMode）。
-//   中间是蓄水池：水位画成从底下涨上来的一池水，按最近 7 天记的时间算（js/energy.js，她 2026-11-26 定的；那块里写的「78%」不再用）。
+//   中间那块是她画的蓄水池：2026-11-30 起不再算水位（她看了自己四年的数据，说不要蓄水池了），只在 Settings 的低谷开关开着时温和地说一句（lowHTML）。
 //   四周连着线的那几块就是最上面一层的目标（span: north，原来 North star 里框出来的也是这一层）：右栏的目标、计划都能连到它们，悬停照样飞线（js/ui/links.js）。
 //   线按种类画（js/canvas.js 的 flowsOf：看线上写的字；主线 = 写了 Laser Beam 的那几块之间、蓄水池到它们的线；没字看颜色）：
 //   主线（Laser Beam）最粗、一段段亮光顺着流、箭头最大，协同细虚线、进水绿、保底点线、漏水红，别的颜色细实线；线上那个小签就是她写的字。
@@ -11,8 +11,7 @@
 
 import * as store from "../store.js";
 import * as C from "../canvas.js";
-import { energy, energyText } from "../energy.js";
-import { addDays } from "../dates.js";
+import { fmtShort } from "../dates.js";
 import { esc, on } from "../dom.js";
 import { toast } from "./common.js";
 
@@ -62,12 +61,11 @@ function diagramHTML(b, c) {
   const tint = (n) => (n.color ? " tint" : "");
   const nodes = canvas.nodes.map((n) => {
     if (n === pool) {
-      // 水位不再手填，按最近 7 天记的时间算（js/energy.js，她 2026-11-26 定的）；停上去看怎么算出来的
-      const p = C.partsOf(n.text), x = poolEnergy(c), lv = x.level, why = energyText(x);
-      // 矮的那种（她的 energy pool 只有 125 × 50）：名字和水位排成一行，不然大数字把名字挤出去
-      return '<div class="eco-pool' + (n.height < 110 ? " small" : "") + '" style="' + box(n, true) + '" title="' + esc(why) + '" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + lv + '" aria-label="' + esc((p.title || "Reservoir") + ". " + why) + '">' +
-        '<i class="eco-water" style="--lv:' + lv + '%" aria-hidden="true"></i><span class="eco-pt">' + esc(p.title) + "</span>" +
-        '<b class="eco-lv num">' + lv + "%</b>" + (p.sub ? '<small class="eco-ps">' + esc(p.sub) + "</small>" : "") + "</div>";
+      // 就是她画的那块（不算水位了）；低谷开关开着：边框变虚线、多一行字「☾ low stretch」（靠字和虚线，不靠颜色，她说颜色分不清）
+      const p = C.partsOf(n.text), lw = store.lowNow();
+      return '<div class="eco-pool' + (n.height < 110 ? " small" : "") + (lw ? " low" : "") + '" style="' + box(n, true) + '"' + (lw ? ' title="' + esc(lowText(lw)) + '"' : "") + ">" +
+        '<span class="eco-pt">' + esc(p.title) + "</span>" +
+        (lw ? '<small class="eco-lowtag">☾ low stretch</small>' : p.sub ? '<small class="eco-ps">' + esc(p.sub) + "</small>" : "") + "</div>";
     }
     if (member.has(n.id)) {
       const gid = b.goals[n.id], g = goals.get(gid), p = C.partsOf(n.text);
@@ -97,10 +95,12 @@ function loose() {
 // 悬停看是哪几样，一样样拖到图上的块，拖完数字没了再 × 删掉（删的时候还挂着的，下面那几条就没有上级了）
 const under = (g) => store.goals().filter((x) => x.up === g.id).length + (Array.isArray(g.by) ? g.by.length : 0);
 
-// 蓄水池的水位：到昨天为止的 7 天（社交看到昨天为止最近一次联系）
-function poolEnergy(c) {
-  const to = addDays(c.today, -1), last = Object.values(store.lastContact()).filter((d) => d && d <= to).sort().pop() || "";
-  return energy(c, { weekly: store.setting("weekly", {}), lastContact: last });
+// 低谷开关开着时说的那句（Settings 的 Low stretch，store.lowNow）：标题旁边一行，蓄水池那块停上去也是这句
+const LOW_WHY = { period: "period", winter: "winter", busy: "something's going on" };
+const lowText = (lw) => "Low stretch · " + LOW_WHY[lw.kind] + ", until " + fmtShort(lw.until) + ". Slower is normal — go easy.";
+function lowHTML() {
+  const lw = store.lowNow();
+  return lw ? '<span class="eco-low">☾ ' + esc(lowText(lw)) + "</span>" : "";
 }
 
 export function ecoHTML(c) {
@@ -113,7 +113,7 @@ export function ecoHTML(c) {
       (n ? '<small class="eco-on num">' + n + "</small>" : "") +
       '<button type="button" class="eco-ox" data-act="eco-drop" aria-label="Delete goal: ' + esc(g.text) + '" title="Delete">×</button></span>'; }).join("") + "</p>" : "";
   if (!b) {
-    return '<section class="pj-eco none" aria-label="Ecosystem"><header class="eco-head"><h3>Ecosystem</h3>' +
+    return '<section class="pj-eco none" aria-label="Ecosystem"><header class="eco-head"><h3>Ecosystem</h3>' + lowHTML() +
       '<span class="eco-tools"><button type="button" class="btn" data-act="eco-import">Import .canvas</button>' + input + "</span></header>" +
       '<p class="hint">Draw it on an Obsidian canvas: a card for each area of life, a reservoir card in the middle (call it 蓄水池, reservoir or pool — its level is worked out from the last 7 days of logged time), ' +
       "and arrows labelled with what they carry and their share — 主线 55%, 进水 10%, 保底 15%, 协同, 漏水 (or main, inflow, floor, synergy, leak). One file per emphasis. " +
@@ -121,7 +121,7 @@ export function ecoHTML(c) {
   }
   const tabs = list.length > 1 ? '<span class="seg eco-modes" role="tablist" aria-label="Emphasis">' + list.map((x) => '<button type="button" role="tab" data-act="eco-mode" data-id="' + esc(x.id) + '" aria-selected="' + (x === b) + '"' + (x === b ? ' class="on"' : "") + ">" + esc(x.name) + "</button>").join("") + "</span>"
     : '<span class="eco-name">' + esc(b.name) + "</span>";
-  return '<section class="pj-eco" aria-label="Ecosystem"><header class="eco-head"><h3>Ecosystem</h3>' + tabs +
+  return '<section class="pj-eco" aria-label="Ecosystem"><header class="eco-head"><h3>Ecosystem</h3>' + tabs + lowHTML() +
     '<span class="eco-tools"><button type="button" class="link" data-act="eco-import" title="Add another emphasis, or update one by importing its file again">Import</button>' +
     '<button type="button" class="link" data-act="eco-replace">Replace</button><button type="button" class="link" data-act="eco-del">Remove</button>' + input + "</span></header>" +
     (b.canvas ? diagramHTML(b, c) : '<p class="hint">This diagram is still syncing.</p>') + restHTML + "</section>";

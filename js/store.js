@@ -644,6 +644,21 @@ export function toggleOffDay(date) {
 }
 
 // 超级休息日：日历上那天的进度条变金色，别的都不管
+// 低谷开关（她 2026-11-30 要的，取代生态圈中间按记的时间算的蓄水池）：Settings 一条 low = { kind, until }。
+// 点一个 = 从今天起这么多天（含今天）是低谷：经期 3 天、冬天一个月、有事一周（到期了还没过去就再点一次）。
+// 到期就当没有，那一行顺手删掉（settleLow，打开页面、换天、拉完数据时），不留记录
+export const LOWS = { period: 3, winter: 30, busy: 7 };
+export const lowNow = () => { const v = setting("low", null); return v && LOWS[v.kind] && v.until >= today() ? v : null; };
+export const setLow = (kind) => { if (LOWS[kind]) change(() => put("settings", { id: "low", key: "low", value: { kind, until: addDays(today(), LOWS[kind] - 1) } })); };
+export const clearLow = () => { if (S.data.settings.low) change(() => drop("settings", "low")); };
+export function settleLow() {
+  const v = setting("low", null);
+  if (S.data.settings.low && !(v && LOWS[v.kind] && v.until >= today())) change(() => drop("settings", "low"), "", { quiet: true });
+}
+
+// 来月经了（她 2026-11-30 要的：今天页打分那块顶上一个红的 Period，点一下标上；本来写在 note 里，note 不够细）。Settings 一条 period = {days}
+export const isPeriodDay = (date) => Boolean(dayMarks("period")[date]);
+export const togglePeriod = (date) => (isPeriodDay(date) ? markDay("period", date, undefined, "Period mark removed " + fmtShort(date)) : markDay("period", date, true, "Period " + fmtShort(date)));
 export const isSuperRest = (date) => Boolean(dayMarks("super-rest")[date]);
 export const toggleSuperRest = (date) => (isSuperRest(date) ? markDay("super-rest", date, undefined, "Not a super rest day") : markDay("super-rest", date, true, "Super rest day " + fmtShort(date)));
 

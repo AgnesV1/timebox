@@ -294,7 +294,13 @@ body:not(.phone) .page-head { min-height: 34px; }
 .today-side { grid-column: 2; grid-row: 1; }
 .dsc { grid-column: 2; grid-row: 2; display: grid; gap: 1px; align-content: start; }
 @media (max-width: 1100px) { .today-grid { grid-template-rows: none; } .today-col, .today-side, .dsc { grid-column: auto; grid-row: auto; } }
-.dsc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.dsc-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.dsc-head > span { flex: 1; min-width: 0; }
+/* Period（她 2026-11-30 要红的）：没标时只是一行淡字；标上了铺红底（夜里红边 + 光），是这块里唯一的红 */
+.dsc-per { align-self: center; padding: 2px 9px; border: 1px solid transparent; border-radius: 999px; background: none; font-size: 11px; font-weight: 600; color: var(--muted); }
+@media (hover: hover) { .dsc-per:hover { background: var(--tonal); color: var(--ink); } }
+.dsc-per[aria-pressed="true"] { background: var(--warn); color: #FFFFFF; }
+[data-theme="dark"] .dsc-per[aria-pressed="true"] { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-color: var(--warn); box-shadow: 0 0 10px color-mix(in srgb, var(--warn) 45%, transparent); }
 .dsc-head b { font-size: 12.5px; letter-spacing: 0; color: var(--ink); }
 [data-theme="dark"] .dsc-head b { color: var(--accent); text-shadow: var(--glow); }
 .dsc-row { padding: 5px 0 7px; }
@@ -1096,10 +1102,6 @@ body.phone .settings .page-head { margin-top: 4px; }
 .st-strip .ss-big { font: 800 28px/1 var(--display); letter-spacing: -.02em; }
 [data-theme="dark"] .st-strip .ss-big { font-family: var(--num); text-shadow: 0 0 14px rgba(204, 255, 0, .35); }
 /* 本月目标的细条：做了多少 / 目标，竖线 = 按日子今天该到哪 */
-.ss-gbar { position: relative; display: inline-block; width: 90px; height: 5px; margin: 0 2px 0 10px; border-radius: 999px; background: var(--track); vertical-align: middle; }
-.ss-gbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--blue); }
-[data-theme="dark"] .ss-gbar i { background: var(--accent); }
-.ss-gbar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
 /* 卡片标题旁的「?」：长说明停上去或 Tab 到才出来 */
 .st-q { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border-radius: 50%; background: var(--tonal); font: 700 10.5px var(--body); color: var(--muted); vertical-align: 2px; cursor: help; }
 .st-q:hover::after, .st-q:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; transform: translateX(-50%); top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 320px; padding: 8px 11px; border-radius: 10px; background: var(--ink); color: var(--bg); font: 500 12.5px/1.5 var(--body); letter-spacing: 0; text-transform: none; text-align: left; white-space: normal; pointer-events: none; }
@@ -3003,19 +3005,20 @@ body.phone .mm-ren { font-size: 16px; }
   box-shadow: 0 0 26px color-mix(in srgb, var(--cc, var(--blue)) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--cc, var(--blue)) 24%, transparent); }
 /* 蓄水池：圆角方块，外面一圈虚线；水从底下涨到 --lv，水面一条亮线；名字、大大的百分数、小字 */
 .eco-pool { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; border: 2px solid var(--ink); border-radius: 28px; background: var(--bg); text-align: center; outline: 2px dashed color-mix(in srgb, var(--ink) 55%, transparent); outline-offset: 6px; }
-.eco-water { position: absolute; left: 0; right: 0; bottom: 0; height: var(--lv); background: color-mix(in srgb, var(--blue) 22%, var(--bg)); border-top: 2px solid color-mix(in srgb, var(--blue) 70%, transparent); transition: height .8s var(--ease); }
-.eco-pool > :not(.eco-water) { position: relative; text-shadow: 0 0 4px var(--bg), 0 0 8px var(--bg); }   /* 水面那条线从字中间穿过时，字还看得清 */
+.eco-pool > * { position: relative; text-shadow: 0 0 4px var(--bg), 0 0 8px var(--bg); }   /* 水面那条线从字中间穿过时，字还看得清 */
 .eco-pt { font-size: 18px; font-weight: 600; }
-.eco-lv { font: 600 44px/1.05 var(--num); letter-spacing: -.02em; }
 .eco-ps { color: var(--muted); font-size: 16px; }
 .eco-pool.small { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 0 6px; padding: 2px 8px; }
 .eco-pool.small .eco-pt { font-size: 16px; }
-.eco-pool.small .eco-lv { font-size: 20px; line-height: 1.2; }
 .eco-pool.small .eco-ps { display: none; }
+/* 低谷开关开着（Settings 的 Low stretch，她 2026-11-30 要的）：靠字和虚线，不靠颜色 */
+.eco-pool.low { border-style: dashed; }
+.eco-lowtag { flex-basis: 100%; font-size: 14px; color: var(--muted); }
+.eco-low { font-size: 12.5px; color: var(--muted); }
+.low-now { margin: 0 0 10px; font-size: 14px; }
 [data-theme="dark"] .eco-pool { border-color: #D8D8E4; outline-color: rgba(244, 244, 248, .6); background: #101018; }
-[data-theme="dark"] .eco-water { background: linear-gradient(color-mix(in srgb, var(--blue) 30%, #1B2350), #1B2350); border-top-color: color-mix(in srgb, var(--blue) 80%, transparent); box-shadow: 0 -6px 18px color-mix(in srgb, var(--blue) 25%, transparent); }
 [data-theme="dark"] .eco-ps { color: #A9ACC8; }
-[data-theme="dark"] .eco-pool > :not(.eco-water) { text-shadow: 0 0 4px #101018, 0 0 8px #101018; }
+[data-theme="dark"] .eco-pool > * { text-shadow: 0 0 4px #101018, 0 0 8px #101018; }
 /* 线：一条底线 + 流动的那层小点（主线、进水、漏水），箭头实心 */
 .eco-e path { fill: none; stroke-linecap: round; }
 .eco-e { --lc: color-mix(in srgb, var(--ink) 55%, transparent); }
@@ -3039,7 +3042,7 @@ body.phone .mm-ren { font-size: 16px; }
 [data-theme="dark"] .eco-e.k-laser .eco-ln { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--lc) 80%, transparent)); }
 @keyframes eco-flow { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
 @keyframes eco-beam { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { :root:not(.motion-on) .eco-e .eco-fl { display: none; } :root:not(.motion-on) .eco-water { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not(.motion-on) .eco-e .eco-fl { display: none; } }
 html.fx-off .eco-e .eco-fl { display: none; }
 /* 线上的小签：她写的字，原样 */
 .eco-chip { position: absolute; transform: translate(-50%, -50%); padding: 2px 9px; border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--kc, var(--ink)) 55%, transparent); font: 600 16px var(--num); white-space: nowrap; }

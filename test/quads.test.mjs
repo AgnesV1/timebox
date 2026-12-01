@@ -41,18 +41,20 @@ test("clean: one line, trimmed, capped", () => {
   assert.equal(Q.clean(null), "");
 });
 
-// ---- 存储：只在这台电脑上，不进表格；旧的 Settings 行搬过来 ----
+// ---- 存储：表格的 Settings 里一张一行 qnote:<id>，跟着同步（2026-11-30 起）----
 
-test("store: add, move, edit, tick, remove, put back — nothing goes to the sheet", async () => {
+test("store: add, move, edit, tick, remove, put back — one Settings row a note, synced, nothing redraws", async () => {
   const store = await import("../js/store.js?quads");
   let redraws = 0;
-  store.subscribe(() => { redraws++; });
+  store.subscribe((m) => { if (!m.quiet) redraws++; });
   const ids = (q) => store.quadBoard()[q].map((n) => n.text);
 
   const a = store.addQuad("do", "Pay the card"), b = store.addQuad("do", "Reply to the landlord"), c = store.addQuad("plan", " Book the dentist ");
   assert.equal(store.addQuad("do", "   "), "", "nothing written: nothing added");
   assert.deepEqual(ids("do"), ["Pay the card", "Reply to the landlord"]);
   assert.deepEqual(ids("plan"), ["Book the dentist"]);
+  assert.deepEqual(store.get("settings", "qnote:" + c).value, { text: "Book the dentist", q: "plan", order: store.quadOf(c).order, done: false }, "a row in Settings");
+  assert.ok(store.pendingCount() > 0, "and it goes to the sheet");
 
   store.moveQuad(b, "do", a);
   assert.deepEqual(ids("do"), ["Reply to the landlord", "Pay the card"], "reordered inside the box");
@@ -72,18 +74,40 @@ test("store: add, move, edit, tick, remove, put back — nothing goes to the she
 
   const gone = store.deleteQuad(c);
   assert.equal(store.quadOf(c), null);
+  assert.equal(store.get("settings", "qnote:" + c), null, "gone from Settings");
   store.restoreQuad(gone);
   assert.deepEqual(ids("do"), ["Text the landlord", "Book the dentist"], "put back where it was");
 
   assert.equal(redraws, 0, "the page moves the notes itself: nothing redraws");
-  assert.equal(store.pendingCount(), 0, "and nothing waits to go to the sheet");
+  assert.equal(store.quadsOnlyHere(), 0);
 });
 
-test("store: notes left in the sheet's Settings move to this computer", async () => {
-  const store = await import("../js/store.js?quads-adopt");
-  store.setSetting("quad:old1", { text: "Return the parcel", q: "quick", order: 5, done: "2026-10-18" });
-  assert.equal(store.adoptQuads(), true);
-  assert.deepEqual(store.quadOf("old1"), { text: "Return the parcel", q: "quick", order: 5, done: true, id: "old1" });
-  assert.equal(store.get("settings", "quad:old1"), null, "gone from the sheet");
-  assert.equal(store.adoptQuads(), false, "nothing left to move");
+test("store: notes that were only in this browser stay until she keeps them; then every other browser follows the sheet", async () => {
+  const old = [{ id: "h1", text: "Mine", q: "plan", order: 1, done: false }, { id: "h2", text: "Also mine", q: "do", order: 1, done: true }];
+  globalThis.localStorage = { v: { "kuzhouduan-quads": JSON.stringify(old) }, getItem(k) { return this.v[k] ?? null; }, setItem(k, x) { this.v[k] = String(x); }, removeItem(k) { delete this.v[k]; } };
+  try {
+    const here = await import("../js/store.js?quads-here");
+    assert.equal(here.quadsOnlyHere(), 2, "still only in this browser");
+    assert.deepEqual(here.quadBoard().plan.map((n) => n.text), ["Mine"]);
+    here.editQuad("h1", "Mine, edited");
+    assert.equal(JSON.parse(localStorage.getItem("kuzhouduan-quads"))[0].text, "Mine, edited", "edits stay in this browser until she decides");
+    here.setSetting("qnote:x9", { text: "Written somewhere else", q: "do", order: 1, done: false });
+    assert.equal(here.adoptQuads(), false, "nothing decided yet: keeps its own");
+    assert.equal(here.keepLocalQuads(), true);
+    assert.equal(here.quadsOnlyHere(), 0);
+    assert.deepEqual(here.quads().map((n) => n.text).sort(), ["Also mine", "Mine, edited"], "these win; the other row is dropped");
+    assert.equal(here.get("settings", "qnote:x9"), null);
+    assert.ok(here.setting("qnotes", null), "decided");
+    assert.equal(JSON.parse(localStorage.getItem("kuzhouduan-quads")).length, 0, "this browser's own copy is cleared");
+
+    // 另一个浏览器：本机有一份今天改过的，表格里已经定了 → 扔掉本机那份，照表格的
+    localStorage.v = { "kuzhouduan-quads": JSON.stringify([{ id: "o1", text: "Other browser", q: "do", order: 1, done: false }]) };   // 另一台：自己的一份数据
+    const other = await import("../js/store.js?quads-other");
+    assert.equal(other.quadsOnlyHere(), 1);
+    other.setSetting("qnotes", { at: "2026-11-30T10:00:00Z", n: 2 });
+    other.setSetting("qnote:h1", { text: "Mine, edited", q: "plan", order: 1, done: false });
+    assert.equal(other.adoptQuads(), true);
+    assert.deepEqual(other.quads().map((n) => n.text), ["Mine, edited"]);
+    assert.equal(JSON.parse(localStorage.getItem("kuzhouduan-quads")).length, 0);
+  } finally { delete globalThis.localStorage; }
 });

@@ -843,7 +843,7 @@ const { setRule } = series;
 
 export const { scores, scoreOf, scoreSetup, scoreCells, setScore, setScoreNote } = scoreStore(core);
 
-export const { quads, quadOf, quadBoard, addQuad, moveQuad, editQuad, doneQuad, deleteQuad, restoreQuad, adoptQuads } = quadStore(core);
+export const { quads, quadOf, quadBoard, quadsOnlyHere, addQuad, moveQuad, editQuad, doneQuad, deleteQuad, restoreQuad, keepLocalQuads, adoptQuads } = quadStore(core);
 
 export const { itemCfg, setItemCfg, setPlanNotes, setSectionLater, rowOf, ensureRow, placeItem, moveLine, moveBlock, blockToPool, tickLine, tickStep, backToPool, settleLists, addPoolLines, planShape, planText, pastePlan, adoptLists, adoptSteps } = listStore(core);
 

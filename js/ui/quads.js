@@ -67,7 +67,11 @@ export function quadHTML({ fold = true } = {}) {
   if (fold && !unfolded && !adding && !Object.values(b).some((l) => l.length)) {
     return '<section class="qd qd-fold" aria-label="Urgent and important"><button type="button" class="qd-open" data-qd="open"><b>Urgent / important</b><span>' + icon("plus") + " Sort a task</span></button></section>";
   }
-  return '<section class="qd" aria-label="Urgent and important">' +
+  // 还只存在这个浏览器里的那份（2026-11-30 改成存表格以前写的）：顶上一行，她在想留的那台点一下，从此各处都是这份（js/store/quads.js）
+  const here = fold ? store.quadsOnlyHere() : 0;
+  const keep = here ? '<p class="qd-here"><span>' + (here === 1 ? "This note is" : "These " + here + " notes are") + " only in this browser.</span>" +
+    '<button type="button" class="link" data-qd="keep" title="Saved to your Sheet; other browsers drop their own notes and show these">Use these on every device</button></p>' : "";
+  return '<section class="qd" aria-label="Urgent and important">' + keep +
     '<span></span><span class="qd-ax">Urgent</span><span class="qd-ax">Not urgent</span>' +
     '<span class="qd-ax qd-v">Important</span>' + cellHTML("do", b.do) + cellHTML("plan", b.plan) +
     '<span class="qd-ax qd-v">Not important</span>' + cellHTML("quick", b.quick) + cellHTML("drop", b.drop) + "</section>";
@@ -383,6 +387,7 @@ export function initQuads(render) {
     else if (k === "done") toggleDone(id);
     else if (k === "move") moveMenu(b, id);
     else if (k === "del") remove(id);
+    else if (k === "keep" && store.keepLocalQuads()) toast("These notes are now on every device");
   });
   on(document, "dblclick", ".qd .qd-q", (e, cell) => { if (!e.target.closest(".qd-note, .qd-addf, button")) openAdd(cell.dataset.q); });
 

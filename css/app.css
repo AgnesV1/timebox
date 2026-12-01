@@ -340,8 +340,11 @@ body:not(.phone) .page-head { min-height: 34px; }
 @media (hover: hover) { .qd-open:hover { color: var(--ink); border-color: var(--edge); } }
 .qd-ax { padding: 0 0 6px; font-size: 12.5px; font-weight: 600; text-align: center; white-space: nowrap; color: var(--muted); }
 .qd-v { padding: 0 0 0 6px; writing-mode: vertical-rl; rotate: 180deg; }
-.qd-q { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr)); align-content: start; gap: 5px; min-width: 0; padding: 8px 8px 32px; }
+.qd-q { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 5px; min-width: 0; padding: 8px 8px 32px; }
+/* 一格里一行一张、撑满（她 2026-11-30：窗口宽了 auto-fill 排成两三列，每张很窄）；周视图那格本来就窄，一样是一列 */
 .qd-q[data-q="do"], .qd-q[data-q="quick"] { border-right: 1px solid var(--qd-line); }
+.qd:has(> .qd-here) { grid-template-rows: auto auto minmax(104px, 1fr) minmax(104px, 1fr); }
+.qd-here { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }   /* 还只在这个浏览器里的便签：一行字 + 一个链接，点了就没了 */
 .qd-q[data-q="do"], .qd-q[data-q="plan"] { border-bottom: 1px solid var(--qd-line); }
 /* 拖着经过的那一格亮起来（和日历格子接得住时一样：白天青柠淡底 + 黑边，夜里青柠淡底 + 霓虹边） */
 .qd-q::before { content: ""; position: absolute; inset: 3px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .15s; }

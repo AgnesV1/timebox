@@ -73,12 +73,21 @@ export function icon(name) {
   return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + p + "</svg>";
 }
 
+// 左侧栏的图标（电脑）：画出来都是 17 × 17 那么大（18px 的格子里 14px 左右），线一样粗（她 2026-12-02：齿轮最大、别的有大有小，要一致）。
+// stats / meals / friends / projects / calendar 本来就照这个大小画；下面几个别处也在用、大小不一，只在侧栏里绕中心缩放，线宽除回来
+const NAV_FIT = { today: [12, 12, 17 / 19], settings: [12, 12, 17 / 22], spending: [12, 12, 17 / 19], mindmap: [12, 12, 17 / 18.4], reading: [12, 12, 17 / 18] };
+export function navIcon(name) {
+  const [x, y, k] = NAV_FIT[name] || [12, 12, 1];
+  const p = ICONS[name] || "";
+  return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (k === 1 ? p : '<g transform="translate(12 12) scale(' + k.toFixed(4) + ") translate(" + -x + " " + -y + ')" stroke-width="' + (1.8 / k).toFixed(3) + '">' + p + "</g>") + "</svg>";
+}
+
 const ICONS = {
   today: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   projects: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
-  stats: '<path d="M4 20h16M7 17v-6M12 17V6M17 17v-9"/>',
+  stats: '<path d="M3.5 20.5h17M7 17v-6.5M12 17V3.5M17 17v-9.5"/>',
   routines: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
@@ -94,8 +103,8 @@ const ICONS = {
   go: '<path d="M5.5 8.5h13l-1.2 11.5H6.7L5.5 8.5Z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',   // 便携的 Box（一个提袋）
   commute: '<rect x="5" y="3.5" width="14" height="13" rx="3"/><path d="M5 10h14M8.5 13.5h.01M15.5 13.5h.01M8 16.5 6.5 20M16 16.5l1.5 3.5"/>',
   reading: '<path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15H7a2.5 2.5 0 0 0-2.5 2.5v-15Z"/><path d="M4.5 20.5A2.5 2.5 0 0 1 7 18h12.5v3H7"/>',
-  meals: '<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M12 5.5v13M3.5 12h8.5"/>',
-  friends: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.6c2 .6 3.2 2.3 3.6 4.9"/>',
+  meals: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 3.5v17M3.5 12h8.5"/>',
+  friends: '<circle cx="9" cy="7.2" r="3.7"/><path d="M3.5 20.5c.5-4 2.7-6 5.5-6s5 2 5.5 6M15.4 3.8a3.6 3.6 0 0 1 0 6.8M17 14.9c2 .7 3.1 2.6 3.5 5.6"/>',
   cart: '<circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/><path d="M3 4.5h2.4l2.1 10.5h10.7l1.9-7.5H6.4"/>',
   // Mindmap：中间一个点，三根枝杈各连一个小圆
   mindmap: '<circle cx="12" cy="12" r="2.6"/><circle cx="4.8" cy="5.5" r="2"/><circle cx="19.2" cy="6.5" r="2"/><circle cx="6.5" cy="19" r="2"/><path d="M10 10.2 6.3 6.8M14.4 10.8l3.2-2.8M10.4 14.1l-2.6 3.3"/>',

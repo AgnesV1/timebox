@@ -1,6 +1,6 @@
 // 每天的打分（电脑今天页右栏，开始日到今天）：有哪几列、每列几档是 Settings 里自己写的那段（js/scores.js）。
-// 一列一块：上面一行是名字、意思和一格只有下划线的数字（也能自己敲，0、7、9 都行，灰字是平常的范围），下面一行是几档
-// （字，和名字左边对齐；点一下 = 填上那个数，再点一下 = 清掉）；底下一格 note。顶上一行右边一个红的 Period（这天来月经了）。全是改完就存（change），
+// 一列一行（她 2026-12-02 从能点的试样里挑的 B，原来一列两行、1440 宽时一共 690px 高）：名字 · 几档 · 一格只有下划线的数字。
+// 几档是字，点一下 = 填上那个数，再点一下 = 清掉；数字也能自己敲（0、7、9 都行，灰字是平常的范围）；意思停在名字上看。底下一格 note。顶上一行右边一个红的 Period（这天来月经了）。全是改完就存（change），
 // 同步时写进季度表那天那一行（js/sync.js 的 quarter）。几列都有数了马上收成一行摘要，点 Edit 再展开、Done 收回去。
 // 日历里还没填满的过去日子有红点（js/ui/calendar.js）。手机上没有这块。
 
@@ -28,12 +28,12 @@ export function scoreHTML(c, d) {
       '<button type="button" class="link" data-dsc-edit>Edit</button>' + tail + "</section>";
   }
   return '<section class="dsc" data-dsc-date="' + d + '" aria-label="Scores for the day">' + head +
-    set.defs.map((def, i) => {
+    '<div class="dsc-rows">' + set.defs.map((def, i) => {
       const n = v[def.key], has = typeof n === "number";
-      return '<div class="dsc-row"><div class="dsc-top"><span class="dsc-name"><b>' + esc(def.col) + "</b>" + (def.means ? "<span>" + esc(def.means) + "</span>" : "") + "</span>" +
-        '<input class="dsc-num" data-dsc-num="' + i + '" data-keep="score-' + d + "-" + i + '" value="' + (has ? n : "") + '" placeholder="' + esc(SC.rangeText(def)) + '" inputmode="decimal" autocomplete="off" aria-label="' + esc(def.col) + '"></div>' +
+      return '<div class="dsc-row"><div class="dsc-top"><b class="dsc-name"' + (def.means ? ' title="' + esc(def.means) + '"' : "") + ">" + esc(def.col) + "</b>" +
+        '<input class="dsc-num" data-dsc-num="' + i + '" data-keep="score-' + d + "-" + i + '" value="' + (has ? n : "") + '" placeholder="' + esc(SC.rangeText(def)) + '" inputmode="decimal" autocomplete="off" aria-label="' + esc(def.col + (def.means ? ", " + def.means : "")) + '"></div>' +
         (def.choices.length ? '<div class="dsc-opts">' + def.choices.map((ch) => '<button type="button" data-dsc="' + i + '" data-n="' + ch.n + '" aria-pressed="' + (has && n === ch.n) + '"' + (has && n === ch.n ? ' class="on"' : "") + ">" + esc(ch.label) + "</button>").join("") + "</div>" : "") + "</div>";
-    }).join("") +
+    }).join("") + "</div>" +
     '<input class="dsc-note" data-dsc-note data-keep="score-' + d + '-note" value="' + esc(rec?.note || "") + '" placeholder="Note" maxlength="' + SC.NOTE_MAX + '" autocomplete="off" aria-label="Note">' +
     (done ? '<button type="button" class="link dsc-fold" data-dsc-fold>Done</button>' : "") + tail + "</section>";
 }

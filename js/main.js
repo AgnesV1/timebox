@@ -6,7 +6,7 @@ import * as sync from "./sync.js";
 import * as reading from "./reading.js";
 import * as spend from "./spend.js";
 import * as Meal from "./meals.js";
-import { esc, on, icon, initDateTyping } from "./dom.js";
+import { esc, on, icon, navIcon, initDateTyping } from "./dom.js";
 import { paintPatterns } from "./patterns.js";
 import { initFx, setFx, confetti, refreshFxColors, tintSky } from "./fx.js";
 import { setMotion } from "./calm.js";
@@ -100,7 +100,7 @@ function sidebarHTML(c, view) {
     ["meals", "Chores", "#6A3A22", [["meals", "Meals", deals || ""]]], ["read", "Leisure", "#E07A2B", [["reading", "Reading", ""]]], ["friends", "Friends", "#8B62AE", [["friends", "Friends", friendsDue(c.today) || ""]]],
     ["money", "", "#3F62B5", [["spending", "Spending", ""]]]];   // 记账：不是大类，用油画的那个蓝
   // 当前页那一项底下垫一块青柠（.snav-pill）：换页时它从旧的那项滑到新的那项（换页过渡里有名字，css 里 snav-pill）
-  const link = ([v, t, n]) => '<a href="#' + v + '" class="' + (view === v ? "on" : "") + '" title="' + t + '">' + (view === v ? '<i class="snav-pill" aria-hidden="true"></i>' : "") + icon(v) + "<span>" + t + "</span>" + (n ? "<b>" + n + "</b>" : "") + "</a>";
+  const link = ([v, t, n]) => '<a href="#' + v + '" class="' + (view === v ? "on" : "") + '" title="' + t + '">' + (view === v ? '<i class="snav-pill" aria-hidden="true"></i>' : "") + navIcon(v) + "<span>" + t + "</span>" + (n ? "<b>" + n + "</b>" : "") + "</a>";
   const st = sync.getStatus();
   // 收起来只剩一列图标（记在这台设备上）：名字放进 title，角标缩成一个点
   const min = sideFolded(view);

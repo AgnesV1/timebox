@@ -208,6 +208,8 @@ body.phone #main { max-width: 560px; margin: 0 auto; padding: 0 16px calc(40px +
    每段的图标是那个大类的油画色（--tint，main.js 里按大类现取：排时间 = Build、备餐 = Chores、阅读 = Leisure、人 = Friends）；当前页那项的图标跟着字走 */
 .sblock { display: grid; gap: 2px; padding: 0 4px; }
 .sblock a:not(.on) .ic { color: var(--tint); }
+/* Settings 和上面各段隔得一样远（#side 的 4px + 这里 10px = .snav 的 14px）；同步单独沉到侧栏左下角（她 2026-12-02 要的：原来两个挤在一起） */
+.sbot { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: 10px; }
 .sbot .snav { padding: 0 4px; }
 .snav a { position: relative; isolation: isolate; display: flex; align-items: center; gap: 9px; padding: 6px 9px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; color: var(--muted); }
 @media (hover: hover) { .snav a:hover { background: var(--surface); color: var(--ink); } }
@@ -232,11 +234,11 @@ body.side-min .snav a b { position: absolute; top: 1px; right: 1px; min-width: 0
 body.side-min .snav a.on::after { content: ""; position: absolute; top: 5px; bottom: 5px; right: -10.25px; width: 3px; border-radius: 3px 0 0 3px; background: var(--accent); box-shadow: inset 0 0 0 .5px rgba(11, 11, 11, .3); }
 [data-theme="dark"] body.side-min .snav a.on::after { box-shadow: 0 0 10px var(--accent); }
 body.side-min .sfoot { flex-direction: column; }
-body.side-min .sbot { justify-items: center; }
+body.side-min .sbot { align-items: center; }
 body.side-min .sbot .snav { padding: 0; }
 body.side-min .sync-pill { flex: none; padding: 8px; }
 body.side-min .sync-pill span { display: none; }
-.sfoot { display: flex; align-items: center; gap: 6px; }
+.sfoot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 14px; }   /* 窗口矮、侧栏要滚的时候，也和 Settings 隔着 14px */
 .sync-pill { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7.5px; padding: 7px 10px; border: 1.5px solid transparent; border-radius: 999px; background: transparent; font-size: 12.5px; color: var(--muted); }
 .sync-pill span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.3; text-align: left; }   /* 长的状态（Update Code.gs in your Sheet first — saved here）折行写全，不再截成「Update Code.gs in y…」 */
 .sync-pill .ic { width: 15px; height: 15px; margin: 0 3px; }   /* 图标占 18px 宽、字从同一条线开始，和上面侧栏各项对齐（同步中的小转圈也一样） */
@@ -1426,6 +1428,8 @@ html[data-vt="prev"]::view-transition-new(daylist) { animation: .3s var(--ease) 
 /* ---------- 计时：底部浮条、选中的任务、计时记录、补时间 ---------- */
 #dock { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40; width: min(560px, calc(100vw - 24px)); transform: translateX(-50%); }
 #dock:empty { display: none; }
+/* 半屏那么窄（761–960px）、侧栏展开、正在计时：浮条会盖到侧栏左下角的同步，同步往上让出浮条那么高（14 + 56） */
+@media (max-width: 960px) { body:not(.side-min):has(#dock:not(:empty)) .sfoot { padding-bottom: 70px; } }
 .dock { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 7px 7px 12px; border: var(--b); border-radius: 18px; background: var(--bg); box-shadow: var(--hard-lg); }
 .dock.enter { animation: rise .25s var(--ease); }
 .dock.run { background: #F4FFD6; }

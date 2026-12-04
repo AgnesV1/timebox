@@ -1,6 +1,6 @@
 // 每天的打分（电脑今天页右栏，开始日到今天）：有哪几列、每列几档是 Settings 里自己写的那段（js/scores.js）。
 // 一列一行（她 2026-12-02 从能点的试样里挑的 B，原来一列两行、1440 宽时一共 690px 高）：名字 · 几档 · 一格只有下划线的数字。
-// 几档是字，点一下 = 填上那个数，再点一下 = 清掉；数字也能自己敲（0、7、9 都行，灰字是平常的范围）；意思停在名字上看。底下一格 note。顶上一行右边一个红的 Period（这天来月经了）。全是改完就存（change），
+// 几档是字，点一下 = 填上那个数，再点一下 = 清掉；数字也能自己敲（0、7、9 都行，灰字是平常的范围）；意思停在名字上看。底下一格 note。顶上一行右边一个红的 Period（这天来月经了：往 note 里写 period）。全是改完就存（change），
 // 同步时写进季度表那天那一行（js/sync.js 的 quarter）。几列都有数了马上收成一行摘要，点 Edit 再展开、Done 收回去。
 // 日历里还没填满的过去日子有红点（js/ui/calendar.js）。手机上没有这块。
 
@@ -15,10 +15,10 @@ export function scoreHTML(c, d) {
   const set = store.scoreSetup();
   if (!SC.inRange(set, d, c.today)) return "";
   const rec = store.scoreOf(d), v = rec?.v || {}, done = SC.filled(set.defs, v), msg = store.local().scoreNote;
-  // 顶上一行右边：红的 Period（这天来月经了，点一下标上 / 取消；收起和展开都在），再右边填满了的 ✓
+  // 顶上一行右边：红的 Period（这天来月经了 = note 里有 period；点一下往 note 里写上 / 拿掉；收起和展开都在），再右边填满了的 ✓
   const per = store.isPeriodDay(d);
   const head = '<div class="dsc-head"><span>' + (d === c.today ? "How was today?" : "How was the day?") + "</span>" +
-    '<button type="button" class="dsc-per" data-dsc-period aria-pressed="' + per + '" title="' + (per ? "Marked: period · click to clear" : "Mark this day: period") + '">Period</button>' +
+    '<button type="button" class="dsc-per" data-dsc-period aria-pressed="' + per + '" title="' + (per ? "“period” is in this day's note · click to take it out" : "Write “period” in this day's note") + '">Period</button>' +
     (done ? '<b title="All filled in">✓</b>' : "") + "</div>";
   const tail = msg ? '<p class="dsc-msg">' + esc(msg) + "</p>" : "";
   if (done && editing !== d) {
@@ -45,7 +45,15 @@ export function initScores(rerender) {
   // 收好的一行摘要 → Edit 展开（填满了也不马上收）；Done / 换到别的页 → 收回去
   on(document, "click", "[data-dsc-edit]", (e, el) => { editing = dateOf(el) || ""; rerender(); });
   on(document, "click", "[data-dsc-fold]", () => { editing = ""; rerender(); });
-  on(document, "click", "[data-dsc-period]", (e, el) => { const d = dateOf(el); if (d) store.togglePeriod(d); });
+  // Period：往那天的 note 里写上 / 拿掉 period。下面那格 note 先改好（整页重画时带 data-keep 的格子照重画前的样子放回去）
+  on(document, "click", "[data-dsc-period]", (e, el) => {
+    const d = dateOf(el);
+    if (!d) return;
+    const note = store.scoreOf(d)?.note || "", next = SC.hasPeriod(note) ? SC.dropPeriod(note) : SC.addPeriod(note);
+    const box = el.closest(".dsc")?.querySelector("[data-dsc-note]");
+    if (box) box.value = next;
+    store.setScoreNote(d, next);
+  });
   addEventListener("hashchange", () => { editing = ""; });
 
   // 点一档：填上它的数；已经是这个数了 = 清掉。右边那格先改好：整页重画时带 data-keep 的格子照重画前的样子放回去

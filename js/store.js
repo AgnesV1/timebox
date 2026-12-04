@@ -656,9 +656,6 @@ export function settleLow() {
   if (S.data.settings.low && !(v && LOWS[v.kind] && v.until >= today())) change(() => drop("settings", "low"), "", { quiet: true });
 }
 
-// 来月经了（她 2026-11-30 要的：今天页打分那块顶上一个红的 Period，点一下标上；本来写在 note 里，note 不够细）。Settings 一条 period = {days}
-export const isPeriodDay = (date) => Boolean(dayMarks("period")[date]);
-export const togglePeriod = (date) => (isPeriodDay(date) ? markDay("period", date, undefined, "Period mark removed " + fmtShort(date)) : markDay("period", date, true, "Period " + fmtShort(date)));
 export const isSuperRest = (date) => Boolean(dayMarks("super-rest")[date]);
 export const toggleSuperRest = (date) => (isSuperRest(date) ? markDay("super-rest", date, undefined, "Not a super rest day") : markDay("super-rest", date, true, "Super rest day " + fmtShort(date)));
 
@@ -856,7 +853,7 @@ export function setPlanRepeat(pid, spec) { const ok = series.setPlanRepeat(pid, 
 export function toggleRepeat(pid, on) { series.toggleRepeat(pid, on); if (on) autoToday(); }
 const { setRule } = series;
 
-export const { scores, scoreOf, scoreSetup, scoreCells, setScore, setScoreNote } = scoreStore(core);
+export const { scores, scoreOf, scoreSetup, scoreCells, setScore, setScoreNote, isPeriodDay, togglePeriod, adoptPeriod } = scoreStore(core);
 
 export const { quads, quadOf, quadBoard, quadsOnlyHere, addQuad, moveQuad, editQuad, doneQuad, deleteQuad, restoreQuad, keepLocalQuads, adoptQuads } = quadStore(core);
 

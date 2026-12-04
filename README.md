@@ -306,6 +306,7 @@ press and drag the minutes on the left to reorder (the phone has no ↑ ↓; the
 The columns that can't be worked out (scores you give yourself each day) are set up under Daily scores on the same card: one line per column, `header as in the Sheet · what it means · usual range · steps "number + a few words"`,
 for example `gym · moving · 3–15 · 3 stayed in · 5 usual · 8 walk out`. From the day those lines are written, the right side of Today on the computer has a box each day: each column shows its name and a number field (you can type in it),
 with the steps below — clicking a step fills in its number; a note field at the bottom. Once every column is filled it folds into a one-line summary; Edit opens it again. It writes the columns with the same names and the `note` column on that day's row.
+Period at the top right of the box writes `period` into that day's note (in front of anything already there, as `period+trip`) and lights up red; clicking it again takes the word out. Typing `period` into the note lights it up the same way.
 Past days in the calendar that aren't fully scored have a red dot by the date.
 No other cells are touched.
 Which projects count towards progress, and which count as growth (all / only Deep; the rest is Relax), are ticked in Settings → Projects;

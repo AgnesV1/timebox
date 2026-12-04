@@ -99,16 +99,32 @@ test("store: commute days toggle, and old ones stay for the year view", async ()
   assert.deepEqual(store.setting("commute").days, { "2020-01-01": true }, "a day from years ago stays");
 });
 
-test("store: the Period mark on a day toggles on and off, one Settings row for all days", async () => {
+test("store: Period writes “period” into that day's note and takes it out again; old marks move into the notes", async () => {
   const store = await import("../js/store.js?period");
   const t = store.today();
   assert.equal(store.isPeriodDay(t), false);
   store.togglePeriod(t);
   assert.equal(store.isPeriodDay(t), true);
-  assert.deepEqual(store.setting("period").days, { [t]: true });
+  assert.equal(store.scoreOf(t).note, "period");
   store.togglePeriod(t);
   assert.equal(store.isPeriodDay(t), false);
-  assert.deepEqual(store.setting("period").days, {});
+  assert.equal(store.scoreOf(t), null, "nothing else on the day: the row goes");
+  store.setScoreNote(t, "trip");
+  store.togglePeriod(t);
+  assert.equal(store.scoreOf(t).note, "period+trip");
+  store.togglePeriod(t);
+  assert.equal(store.scoreOf(t).note, "trip");
+  // 上一版存在 Settings 的 period = { days }
+  store.setScore("2026-11-02", "x", 6);
+  store.setScoreNote("2026-11-03", "🎉 period");
+  store.setSetting("period", { days: { "2026-11-02": true, "2026-11-03": true, "2026-11-04": false } });
+  store.adoptPeriod();
+  assert.equal(store.setting("period", null), null, "the old row is gone");
+  assert.deepEqual(store.scoreOf("2026-11-02"), { date: "2026-11-02", v: { x: 6 }, note: "period" }, "the scores stay");
+  assert.equal(store.scoreOf("2026-11-03").note, "🎉 period", "already there: not written twice");
+  assert.equal(store.scoreOf("2026-11-04"), null);
+  store.adoptPeriod();
+  assert.equal(store.scoreOf("2026-11-02").note, "period");
 });
 
 test("store: the low switch runs 3 days / a month / a week from today, and leaves nothing behind once it's over", async () => {

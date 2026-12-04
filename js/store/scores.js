@@ -52,5 +52,24 @@ export default function (core) {
     edit(date, (r) => { r.note = String(text || "").replace(/\s+/g, " ").trim().slice(0, SC.NOTE_MAX); });
   }
 
-  return { scores, scoreOf, scoreSetup, scoreCells, setScore, setScoreNote };
+  // Period 按钮：note 里有没有 period，点一下加上 / 拿掉（同步时跟着 note 写进季度表那一格）
+  const isPeriodDay = (date) => SC.hasPeriod(scoreOf(date)?.note);
+  const togglePeriod = (date) => setScoreNote(date, isPeriodDay(date) ? SC.dropPeriod(scoreOf(date)?.note) : SC.addPeriod(scoreOf(date)?.note));
+
+  // 11-30～12-03 那一版的 Period 只记在 Settings 一条 period = { days }，没写 note：标过的日子搬进 note，再删掉那一行。
+  // 打开页面、拉完数据时跑；还开着旧版的设备再标，下次照样搬过来
+  function adoptPeriod() {
+    const days = setting("period", null)?.days;
+    if (!days) return;
+    change(() => {
+      for (const [date, on] of Object.entries(days)) {
+        const cur = scoreOf(date), id = "score:" + date;
+        if (on !== true || !DATE_RE.test(date) || SC.hasPeriod(cur?.note)) continue;
+        put("settings", { id, key: id, value: { date, v: { ...(cur?.v || {}) }, note: SC.addPeriod(cur?.note) } });
+      }
+      drop("settings", "period");
+    }, "", { quiet: true });
+  }
+
+  return { scores, scoreOf, scoreSetup, scoreCells, setScore, setScoreNote, isPeriodDay, togglePeriod, adoptPeriod };
 }

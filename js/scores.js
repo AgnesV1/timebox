@@ -56,6 +56,13 @@ export const filled = (defs, v) => defs.length > 0 && defs.every((d) => typeof v
 // 日历上标红点：开始日以后、已经过完、还没填满的日子（今天还没过完，不标）
 export const unscored = (set, rec, date, today) => inRange(set, date, today) && date < today && !filled(set.defs, rec?.v);
 
+// Period = 那天的 note 里有 period 这个词（2026-12-03 她说 Period 按钮该写出这条 note，季度表里就是这么记的）。
+// 加在最前面（「period+trip」，note 写满 200 字也截不掉它）；拿掉时连着它的 + · , ; 一起拿掉（「trip+period」→「trip」）
+const PERIOD = /\bperiod\b/i;
+export const hasPeriod = (note) => PERIOD.test(String(note || ""));
+export const addPeriod = (note) => { const n = String(note || "").trim(); return hasPeriod(n) ? n : (n ? "period+" + n : "period").slice(0, NOTE_MAX); };
+export const dropPeriod = (note) => String(note || "").replace(/\bperiod\b\s*[+·,;]\s*|\s*[+·,;]?\s*\bperiod\b/gi, "").replace(/\s+/g, " ").trim();
+
 // 一天存下来的样子（{ v, note }）→ 季度表那一行要写的格子 { 列: 数 | note 的字 }。
 // keys = 现在 Settings 里还有的那几列：从那段字里删掉的列，以前打的分留着（加回来还在），但不再往表格里写
 export function cellsOf(rec, keys = null) {

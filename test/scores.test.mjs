@@ -56,6 +56,18 @@ test("cellsToSend: new and changed cells go out; ones written before and cleared
   assert.deepEqual(SC.cellsToSend({ read: 8 }, { read: 8, nap: 1, note: "x" }, new Set(["read", "note"])), { note: "" }, "a column taken out of Settings is never cleared in the sheet");
 });
 
+test("period in the note: found as a word, added in front, taken out with its +", () => {
+  for (const n of ["period", "Period", "trip+period", "period+搬家", "🎉 period", "period (work)"]) assert.ok(SC.hasPeriod(n), n);
+  for (const n of ["", null, "periodic", "periods", "leak"]) assert.ok(!SC.hasPeriod(n), String(n));
+  assert.equal(SC.addPeriod(""), "period");
+  assert.equal(SC.addPeriod(" trip "), "period+trip");
+  assert.equal(SC.addPeriod("🎉 period"), "🎉 period", "already there");
+  assert.equal(SC.addPeriod("x".repeat(SC.NOTE_MAX)).length, SC.NOTE_MAX);
+  assert.ok(SC.addPeriod("x".repeat(SC.NOTE_MAX)).startsWith("period+"), "a full note still gets it");
+  const out = { "period": "", "period+trip": "trip", "trip+period": "trip", "period+搬家": "搬家", "🎉 period": "🎉", "a + period + b": "a + b", "period (work)": "(work)", "rain · period": "rain", "Period": "" };
+  for (const [a, b] of Object.entries(out)) assert.equal(SC.dropPeriod(a), b, a);
+});
+
 test("store: one Settings row a day; clearing everything removes the row", async () => {
   const store = await import("../js/store.js?scores");
   store.setSetting("scores", { text: "read · 6 a · 8 b\n$ · 0 x · 2 y", from: "2026-10-15" });

@@ -9,6 +9,7 @@ description: Concise MUST / SHOULD / NEVER rules for accessible, fast, well-beha
 > - UI text is English in sentence case; the owner's own content can be any language.
 > - Day and night follow the clock, not the OS color scheme; `theme-color` follows the page.
 > - React / hydration rules from the original list were dropped: this app is plain ES modules, no framework.
+> - Zoom is locked on touch devices on purpose (asked for 2026-12-04): the viewport tag, `touch-action: pan-x pan-y` on `html`, `gesturestart` cancelled. Don't remove them.
 >
 > Source: vercel-labs/web-interface-guidelines (`AGENTS.md`), MIT — see LICENSE.
 

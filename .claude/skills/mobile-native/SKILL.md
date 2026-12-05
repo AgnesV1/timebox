@@ -7,6 +7,7 @@ description: Make a web app feel native on a phone — the small CSS and meta-ta
 > - The phone pulls the ledger down from the top of Today with `touchmove` + `preventDefault()` (`js/ui/island.js`). That gesture is the feature; don't swap it for `overscroll-behavior`.
 > - Day and night follow the clock (6–18 is day), not `prefers-color-scheme`, and so does `theme-color` (`js/day.js`, the inline script in `index.html`). Don't split `theme-color` by color scheme.
 > - The service worker and fonts are local; there is no build step, no framework and no CDN.
+> - Zoom is locked on touch devices on purpose (asked for 2026-12-04): `user-scalable=no` / `maximum-scale=1` in the viewport tag, `touch-action: pan-x pan-y` on `html`, `gesturestart` cancelled. Don't remove them. The ledger pull-down still works alongside `overscroll-behavior-y: none` (phone width).
 
 # Feeling Native On Mobile
 

@@ -360,6 +360,9 @@ spend.subscribe((meta) => {
 initIsland({ isPhone: () => phoneMQ.matches, onToday: () => route() === "today" && document.getElementById("modal").hidden });
 // 手机上别的页：从左边缘往右拖回 Today（js/ui/swipeback.js）
 initSwipeBack({ isPhone: () => phoneMQ.matches, onSub: () => route() !== "today", blocked: () => !document.getElementById("modal").hidden || islandOpen(), back: () => { location.hash = "#today"; } });
+// 手机、平板上整页不能缩放（她 2026-12-04 要的；css/app.css 的 pointer: coarse 那条也是）：iPhone 双指一捏先发 gesturestart，拦下它就不缩。
+// Mac 上的 Safari 触控板也发这个事件，所以只在手指操作的设备上拦。Mindmap 的双指缩放走 pointer 事件，不受影响
+if (matchMedia("(pointer: coarse)").matches) for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, (e) => e.preventDefault());
 // 电脑上 Spending 页：按 N 记一笔，按 / 跳到搜索（正在打字的时候不算）
 addEventListener("keydown", (e) => {
   if ((e.key !== "n" && e.key !== "/") || e.metaKey || e.ctrlKey || e.altKey || phoneMQ.matches || route() !== "spending" || !desk) return;

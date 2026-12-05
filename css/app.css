@@ -77,6 +77,10 @@ body.phone { background: var(--bg); }
   html, body { overscroll-behavior-y: none; }
   :where(button:not(:disabled), a[href], [role="button"]):active { opacity: .6; }
 }
+/* 手机、平板上整页不能缩放（她 2026-12-04 点名要的）：双指捏、双击都不放大。看手指不看宽度，所以横过来也一样；
+   iPhone 的 Safari 不听 index.html viewport 里的 user-scalable=no，靠这一条和 js/main.js 拦 gesturestart。
+   自己是 touch-action: none、自己算手势的照旧（Mindmap 画布还能双指缩放） */
+@media (pointer: coarse) { html { touch-action: pan-x pan-y; } }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* 按钮：手机上点两下不会把页面放大（manipulation）、长按不会选中上面的字；
    悬停的效果都包在 @media (hover: hover) 里，手机点过以后不会一直「悬停」着（祖先悬停才露出来的小按钮留着，手机上点一下也能露出来） */

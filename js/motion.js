@@ -6,8 +6,16 @@ import { REDUCE } from "./calm.js";
 const reduce = REDUCE;
 let want = "", at = 0;
 
-// kind："on" 普通（行挪位、淡入淡出）/ "page" 换页 / "next" "prev" 翻到后一天、前一天（列表左右滑）
+// kind："on" 普通（行挪位、淡入淡出）/ "page" 换页 / "next" "prev" 翻到后一天、前一天（列表左右滑）/
+// "push" "pop" 手机上换页（新页从右边推进来 / 回 Today 时退出去，样子在 css 里）
 export function animateNext(kind = "on") { want = kind; at = performance.now(); }
+
+// 换页用哪种过渡：手机上像 App 那样一层层推进推出（Today 是最底下那层：离开它 = push，回到它 = pop，子页之间也算 push）；
+// 电脑照旧整页淡过去
+export function pageMove(from, to, phone) {
+  if (!phone || from === to) return "page";
+  return to === "today" ? "pop" : "push";
+}
 // 没人要过渡的时候才要一个普通的（点分段开关用：它自己的处理已经要了换页 / 翻天的，就不改）
 export function animateSoft() { if (!want || performance.now() - at >= 500) animateNext("on"); }
 

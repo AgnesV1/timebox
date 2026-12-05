@@ -36,9 +36,10 @@ import { mealsHTML, shopHTML, initMeals, refreshMealEditor, mealDrop } from "./u
 import { friendsHTML, initFriends, refreshFriendEditor, friendsDue } from "./ui/friends.js";
 import { renderSun, initSun } from "./ui/sun.js";
 import { createSpending } from "./ui/spending.js";
-import { initIsland, refreshIsland, closeIsland } from "./ui/island.js";
+import { initIsland, refreshIsland, closeIsland, islandOpen } from "./ui/island.js";
+import { initSwipeBack } from "./ui/swipeback.js";
 import { fxChanged, paintLefts } from "./ui/money.js";
-import { animateNext, animateSoft, takeTransition, nameParts, dusk, measurePills, placePills, glidePills, rollNumbers, titleIn, titleKeep, initEdgeGlow } from "./motion.js";
+import { animateNext, animateSoft, takeTransition, pageMove, nameParts, dusk, measurePills, placePills, glidePills, rollNumbers, titleIn, titleKeep, initEdgeGlow } from "./motion.js";
 import { lookAt, nextTurn } from "./day.js";
 
 const phoneMQ = matchMedia("(max-width: 760px)");
@@ -200,6 +201,7 @@ function draw() {
   if (!phone) spend.view(view === "spending");   // 电脑看着 Spending 时每次同步都带上记账（js/spend.js 的 due；手机上是拉下来那页自己说）
   if (view === "spending") showDesk();
   else main.innerHTML = view === "calendar" ? calendarHTML(c) : view === "projects" ? projectsHTML(c) : view === "mindmap" ? mindmapHTML(phone) : view === "stats" ? statsHTML(c) : view === "meals" ? mealsHTML(c) : view === "shop" ? shopHTML(c, phone) : view === "settings" ? settingsHTML(phone) : view === "reading" ? readingHTML(phone) : view === "ideas" ? ideasPhoneHTML(c) : view === "friends" ? friendsHTML(c) : todayHTML(c, phone);
+  if (main.style.transform) { main.style.transform = ""; main.style.transition = ""; }   // 从左边缘拖回来的那一下（js/ui/swipeback.js）留下的位移
   placePills();
   marquees(main);   // 手机今天页展开那一行放不下的「For …」链：自己滚
   if (document.startViewTransition) nameParts(main, true);
@@ -356,6 +358,8 @@ spend.subscribe((meta) => {
   paintLefts();   // 今天页 Spend 左边的「… left」
 });
 initIsland({ isPhone: () => phoneMQ.matches, onToday: () => route() === "today" && document.getElementById("modal").hidden });
+// 手机上别的页：从左边缘往右拖回 Today（js/ui/swipeback.js）
+initSwipeBack({ isPhone: () => phoneMQ.matches, onSub: () => route() !== "today", blocked: () => !document.getElementById("modal").hidden || islandOpen(), back: () => { location.hash = "#today"; } });
 // 电脑上 Spending 页：按 N 记一笔，按 / 跳到搜索（正在打字的时候不算）
 addEventListener("keydown", (e) => {
   if ((e.key !== "n" && e.key !== "/") || e.metaKey || e.ctrlKey || e.altKey || phoneMQ.matches || route() !== "spending" || !desk) return;
@@ -365,7 +369,7 @@ addEventListener("keydown", (e) => {
 });
 sync.onStatus(paintSync);
 
-addEventListener("hashchange", () => { closeModal(); animateNext("page"); render(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { closeModal(); animateNext(pageMove(lastView, route(), phoneMQ.matches)); render(); scrollTo(0, 0); });
 // 弹层里的日期框填完、离开了：填的时候没重画的编辑框（js/ui/modal.js 的 fillingDate）这时补画一次
 on(document, "focusout", "#modal input[type=date]", () => setTimeout(render, 0));
 phoneMQ.addEventListener("change", () => { closeIsland(); render(); });

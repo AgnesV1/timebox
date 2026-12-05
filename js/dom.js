@@ -20,6 +20,9 @@ export function on(root, type, sel, fn, opts) {
   }, opts);
 }
 
+// 横着走了 dx、竖着走了 dy：算不算横着划了一下（过 50px，而且横向至少是竖向的两倍）→ "left" | "right" | ""
+export const swipeDir = (dx, dy) => (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy) ? (dx > 0 ? "right" : "left") : "");
+
 // 横着划一下：手指（触屏、笔）按下到松开横着走了 50px 以上，或者触控板两指横着划（wheel 的 deltaX 攒够 80）。fn("left" | "right") = 往哪边划；
 // 一次划只算一下。ignore = 从这些元素上开始的不算（它们自己会横着滚：时间轴、一排小方块）
 export function onSwipe(root, sel, fn, ignore = "") {
@@ -28,9 +31,9 @@ export function onSwipe(root, sel, fn, ignore = "") {
   on(root, "pointerdown", sel, (e) => { swipe = e.pointerType !== "mouse" && !skip(e) ? { x: e.clientX, y: e.clientY } : null; });
   on(root, "pointerup", sel, (e) => {
     if (!swipe) return;
-    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    const dir = swipeDir(e.clientX - swipe.x, e.clientY - swipe.y);
     swipe = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) fn(dx > 0 ? "right" : "left");
+    if (dir) fn(dir);
   });
   on(root, "wheel", sel, (e) => {
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || skip(e)) return;

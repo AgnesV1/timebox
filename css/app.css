@@ -70,6 +70,13 @@ html:has(> body[data-view="meals"]) { overscroll-behavior-x: none; }
 body.phone { background: var(--bg); }
 /* 手机宽度下底色从第一笔就是 --bg，不等脚本加上 body.phone：iPhone 顶上那一条（灵动岛那里）是照页面一打开时的底色取的 */
 @media (max-width: 760px) { body { background: var(--bg); } }
+/* 手机像 App（她 2026-12-04 要的，照 .claude/skills/mobile-native）：
+   滑到顶 / 底不再被拽出一截再弹回来（Today 顶上往下拉记账是 js/ui/island.js 自己跟手指做的，不受影响）；
+   按钮、链接一按下就变淡一点，不等松手（:where 不占分量：自己写了按下样子、或者本来就藏着的小按钮照它们自己的） */
+@media (max-width: 760px) {
+  html, body { overscroll-behavior-y: none; }
+  :where(button:not(:disabled), a[href], [role="button"]):active { opacity: .6; }
+}
 button, input, select, textarea { font: inherit; color: inherit; }
 /* 按钮：手机上点两下不会把页面放大（manipulation）、长按不会选中上面的字；
    悬停的效果都包在 @media (hover: hover) 里，手机点过以后不会一直「悬停」着（祖先悬停才露出来的小按钮留着，手机上点一下也能露出来） */
@@ -906,6 +913,20 @@ body.modal-open { overflow: hidden; }
 .sheet { position: relative; width: 100%; max-width: 480px; padding: 16px 16px 14px; border: var(--b); border-radius: 16px; background: var(--bg); box-shadow: var(--hard-lg); animation: rise .25s var(--ease) backwards; }
 .sheet.wide { max-width: 720px; }
 .sheet-x { position: absolute; top: 12px; right: 12px; }
+/* 手机：弹层从底下升起（她 2026-12-04 要「更像手机 App」；拖、关、键盘在 js/ui/modal.js）。
+   贴着屏幕底、上面两个圆角，最高到看得见的那块往下 28px，里面自己滚；顶上一条把手（sticky，滚到哪都在），在它或标题上往下拖就关。
+   键盘出来时 --kb 是键盘的高、--vvh 是剩下看得见的高：整个抬上去。关掉时滑下去的是复制出来的一张（.sheet-ghost） */
+.sheet-grab { display: none; }
+body.phone #modal { align-items: flex-end; padding: 0 0 var(--kb, 0px); overflow: hidden; }
+body.phone .sheet, body.phone .sheet.wide { max-width: none; max-height: calc(var(--vvh, 100dvh) - 28px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-width: 1px 0 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .18); animation: sheet-up .36s var(--ease) backwards; }
+body.phone .sheet-grab { position: sticky; top: 0; z-index: 2; display: block; height: 26px; margin: 0 -16px 4px; background: var(--bg); touch-action: none; cursor: grab; }
+body.phone .sheet-grab::before { content: ""; position: absolute; left: calc(50% - 19px); top: 10px; width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 24%, transparent); }
+body.phone .sheet-x { top: 22px; z-index: 3; }
+body.phone .sheet-title { touch-action: none; }
+.sheet-ghost { position: fixed; inset: 0; z-index: 49; pointer-events: none; }
+.sheet-ghost .sheet { overflow: hidden; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
 .sheet-title { margin: 0 40px 12px 0; font: 700 18px var(--display); letter-spacing: -.01em; }
 .sheet-title small { font: 600 12.5px var(--body); color: var(--muted); }
 .sheet-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
@@ -1407,6 +1428,19 @@ html[data-vt="theme"]::view-transition-new(orb) { animation: orb-in 1.8s cubic-b
 #main .hero .meter .fill { view-transition-name: meter; }
 html[data-vt] .row.enter { animation: none; }
 html[data-vt="next"] #main .dayview .list, html[data-vt="prev"] #main .dayview .list { view-transition-name: daylist; }
+/* 手机换页（js/motion.js 的 pageMove）：从 Today 进别的页 = 新页从右边推进来、Today 往左退一点变暗（push）；回 Today 反过来（pop），
+   走的那页压在上面滑出去。计时条、进度条跟着整页走，不单独动 */
+html:is([data-vt="push"], [data-vt="pop"]) :is(#dock, #main .hero .meter .fill) { view-transition-name: none; }
+html[data-vt="push"]::view-transition-old(root) { animation: .42s var(--ease) both vt-back; }
+html[data-vt="push"]::view-transition-new(root) { animation: .42s var(--ease) both vt-from-r; }
+html[data-vt="pop"]::view-transition-old(root) { z-index: 1; animation: .38s var(--ease) both vt-to-r; }
+html[data-vt="pop"]::view-transition-new(root) { animation: .38s var(--ease) both vt-unback; }
+@keyframes vt-from-r { from { transform: translateX(100%); } }
+@keyframes vt-to-r { to { transform: translateX(100%); } }
+@keyframes vt-back { to { transform: translateX(-28%); filter: brightness(.7); } }
+@keyframes vt-unback { from { transform: translateX(-28%); filter: brightness(.7); } }
+/* 从左边缘往右拖着回 Today（js/ui/swipeback.js）：整页跟着手指走，左边缘一道影子，像压在上面的一层 */
+body.swiping #main { box-shadow: -10px 0 28px rgba(0, 0, 0, .28); }
 html[data-vt="next"]::view-transition-old(daylist) { animation: .2s var(--ease) both vt-out-l; }
 html[data-vt="next"]::view-transition-new(daylist) { animation: .3s var(--ease) both vt-in-r; }
 html[data-vt="prev"]::view-transition-old(daylist) { animation: .2s var(--ease) both vt-out-r; }

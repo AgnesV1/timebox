@@ -7,7 +7,7 @@ import { reduced } from "../calm.js";
 import * as store from "../store.js";
 import * as sync from "../sync.js";
 import * as E from "../engine.js";
-import { esc, on, icon } from "../dom.js";
+import { esc, on, icon, swipeDir } from "../dom.js";
 import { fmtDay, fmtShort, fmtMin, fmtHours, hoursOf, addDays, diffDays, weekday, startOfWeek, WEEKDAYS } from "../dates.js";
 import * as S from "../stats.js";
 import * as F from "../friends.js";
@@ -29,7 +29,7 @@ import { withHTML, taskMeetHTML, withText, takeWith } from "./friends.js";
 import { choreHTML } from "./chores.js";
 import { scoreHTML } from "./scores.js";
 import { quadHTML } from "./quads.js";
-import { openEntry } from "./island.js";
+import { openEntry, islandOpen } from "./island.js";
 import { monthLeft, balanceSince, balanceText } from "./money.js";
 
 const openDesc = new Set();
@@ -511,7 +511,62 @@ function refocusRow(id, act, to) {
   }, 60);
 }
 
+// 换日子：往后翻列表往左滑，往前翻往右滑。点日期、点箭头、手机上左右划都走这里
+function goDay(d, rerender) {
+  const from = shownDate();
+  // 手机：自己滑（标记弹过去、清单滑进来）；电脑照旧用页面过渡
+  if (document.body.classList.contains("phone")) {
+    const was = document.querySelector(".daystrip .dmark")?.offsetLeft;
+    showDate(d); rerender();
+    if (d !== from) requestAnimationFrame(() => slideDay(was, d > from ? 1 : -1));
+    return;
+  }
+  if (d !== from) animateNext(d > from ? "next" : "prev");
+  showDate(d); rerender();
+}
+
+// 手机 Today：在那天的内容上左右划 = 后一天 / 前一天（她 2026-12-04 要「更像手机 App」）。
+// 横着走过 50px、而且横向至少是竖向的两倍才算（js/dom.js 的 swipeDir），拖的时候清单跟着手指走一点，松手走 goDay 同一个换天动画。
+// 用 touch 事件而不是 pointer：上下滚页面时浏览器会把 pointer 掐掉（pointercancel），touch 事件照样到。
+// 从拖把手、会滚的那一行字、输入框上开始的不算；记账、弹层、计时挡板开着、正在拖东西时不算
+const DAY_SKIP = "[data-drag-row], .est, .chain, input, textarea, select, [contenteditable]";
+function initDaySwipe(rerender) {
+  let g = null;
+  const moving = () => document.querySelectorAll(".phone-day .list, .phone-day .stripmeta, .phone-day .strip");
+  const settle = (els) => els.forEach((el) => { el.style.transition = "transform .25s cubic-bezier(.22, .9, .28, 1), opacity .25s"; el.style.transform = ""; el.style.opacity = ""; });
+  addEventListener("touchstart", (e) => {
+    g = null;
+    const b = document.body;
+    if (e.touches.length !== 1 || !b.classList.contains("phone") || !e.target.closest?.(".phone-day") || e.target.closest(DAY_SKIP)) return;
+    if (!document.getElementById("modal").hidden || islandOpen() || b.classList.contains("sheet-open") || b.classList.contains("dragging")) return;
+    g = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
+  }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    if (!g) return;
+    const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // 在上下滚
+      if (Math.abs(dx) < 12) return;
+      g.on = true;
+    }
+    const k = reduced() ? 0 : 0.35;
+    moving().forEach((el) => { el.style.transition = "none"; el.style.transform = "translateX(" + dx * k + "px)"; el.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / 400)); });
+  }, { passive: true });
+  const end = (e) => {
+    if (!g) return;
+    const was = g;
+    g = null;
+    if (!was.on) return;
+    const t = e.changedTouches?.[0], dir = e.type === "touchend" && t ? swipeDir(t.clientX - was.x, t.clientY - was.y) : "";
+    if (!dir) { settle(moving()); return; }
+    goDay(addDays(shownDate(), dir === "left" ? 1 : -1), rerender);
+  };
+  addEventListener("touchend", end);
+  addEventListener("touchcancel", end);
+}
+
 export function initToday(rerender) {
+  initDaySwipe(rerender);
   // 跑马灯：手指按住那一条就停，松开接着滚
   on(document, "pointerdown", ".phone-day .chain.mq", (e, p) => p.classList.add("hold"));
   const unhold = () => document.querySelectorAll(".chain.mq.hold").forEach((p) => p.classList.remove("hold"));
@@ -520,19 +575,7 @@ export function initToday(rerender) {
 
   on(document, "click", ".dayview [data-act]", (e, el) => {
     const act = el.dataset.act, id = rowId(el);
-    // 换日子：往后翻列表往左滑，往前翻往右滑
-    const go = (d) => {
-      const from = shownDate();
-      // 手机：自己滑（标记弹过去、清单滑进来）；电脑照旧用页面过渡
-      if (document.body.classList.contains("phone")) {
-        const was = document.querySelector(".daystrip .dmark")?.offsetLeft;
-        showDate(d); rerender();
-        if (d !== from) requestAnimationFrame(() => slideDay(was, d > from ? 1 : -1));
-        return;
-      }
-      if (d !== from) animateNext(d > from ? "next" : "prev");
-      showDate(d); rerender();
-    };
+    const go = (d) => goDay(d, rerender);
     if (act === "pj-pick") { openPicker(el, rerender); return; }
     if (act === "spend-new") { openEntry(); return; }
     if (act !== "edit" && !act.startsWith("day-")) animateNext();

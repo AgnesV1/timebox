@@ -3226,6 +3226,8 @@ body.phone.sheet-open #sun { opacity: 0; pointer-events: none; transition: opaci
 /* 手机上别的小签（阅读、Mindmap、设置里的那些）：36 高、字 14，点的范围上下各多 4 */
 body.phone .chip { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 13px; font-size: 14px; }
 body.phone .chip::after { content: ""; position: absolute; inset: -4px 0; }
+/* Chore 计时中那一排记号：2026-12-05 加了 💭 变成六个，照上面 13px 的边一个 46 宽，停止键会被挤到第二行；边收到 8px（一个 36 宽、点的高度照旧 44），六个和原来五个一样宽 */
+body.phone .chore-tags .chip { padding: 0 8px; }
 body.phone :is(.hint, .msub) { font-size: 14px; }
 body.phone .settings .btn, body.phone .reading .btn { min-height: 44px; padding: 0 16px; font-size: 14px; }
 /* Mindmap：Rename / Replace / Delete 撑到 44 高、互相空 18；右下角缩放的按钮 44 */

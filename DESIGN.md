@@ -120,7 +120,7 @@ Different:
 
 These may look like problems; they're on purpose:
 
-- **Emoji kinds and marks**: Ideas' 🎭 ✈️ 🍽️ 🍹 🛰️, Restock's marks, the Chore key's 🍳 ☎️ 🗃️ 🪪 🏠, Reading's 🥰 🎉 💢 (`.em-pick`, `.idea-kinds`, `.chore-tags`). Don't swap them for icons or words.
+- **Emoji kinds and marks**: Ideas' 🎭 ✈️ 🍽️ 🍹 🛰️, Restock's marks, the Chore key's 🍳 ☎️ 🗃️ 🪪 🏠 💭, Reading's 🥰 🎉 💢 (`.em-pick`, `.idea-kinds`, `.chore-tags`). Don't swap them for icons or words.
 - **Frosted, translucent cards** (`--card` + `--frost`): they let the sky, clouds and star glints show through; they aren't decoration.
 - **Neon glow at night** (`--glow`, `[data-theme="dark"] .chip.on`, the glow of `.btn.primary`, the wide faint band under link streaks).
 - **Monospace numbers at night** (`--num` = JetBrains Mono).

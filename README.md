@@ -171,8 +171,8 @@ Each segment is written in the task's `Times` cell ("09:10-09:40 30m; 20m"), and
 Forgot the timer: type "Reading 14:00-15:10" in the add-task box (at least one time with a colon) and it's logged as a finished task; for another day, add it on that day in the calendar.
 Started or stopped late: while timing, click "Since 09:10" in the bar to set the real start; the ⏱ next to Stop stops at a given time; for a recorded segment, open the task and click its times to change them — the same little form has **◆ Deep**, which marks the whole task as deep work (phone and computer).
 
-**Chore key (same on computer and phone)**: a small round key at the top right of today's list starts timing housework; press again to stop. While timing, five emoji sort the segment —
-🍳 cooking, ☎️ email / calls / messages, 🗃️ paperwork / filing, 🪪 IDs and other must-dos, 🏠 housework and tidying; tap again to clear; none = unsorted.
+**Chore key (same on computer and phone)**: a small round key at the top right of today's list starts timing housework; press again to stop. While timing, six emoji sort the segment —
+🍳 cooking, ☎️ email / calls / messages, 🗃️ paperwork / filing, 🪪 IDs and other must-dos, 🏠 housework and tidying, 💭 thinking; tap again to clear; none = unsorted.
 A day's housework is one Chores task (one more segment per press) and stays out of the normal list and off the calendar, since nobody planned it (its time still counts in a past day's bar, which is everything logged; tasks you schedule under Chores show as usual); segments are grouped by emoji into one line of chips ("🍳 40m ×3 · 8m = 48m"), and opening it shows each segment.
 
 **Deep work (◆ Deep)**: tasks that need full focus can be marked Deep — ◆ Deep when adding a task, the ◆ next to Start in the bar (also while timing), or the editor on the computer.

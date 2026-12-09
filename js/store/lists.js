@@ -48,7 +48,7 @@ export default function (core) {
   // 那天这个计划的那一行（直接看数据，不走 ctx：同一次改动里刚建的也找得到）
   const rowOf = (planId, date) => all("tasks").filter((t) => t.date === date && t.projectId === planId && L.isRow(t)).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))[0] || null;
 
-  // 那天这个计划的那一行；没有就建一条（ID pd:<计划>:<日期>，generated：哪台设备真改过都比它新）
+  // 那天这个计划的那一行；没有就建一条（ID 每次新的，见 js/lists.js 的 rowId；generated：哪台设备真改过都比它新）
   function ensureRow(planId, date) {
     const p = get("projects", planId);
     if (!p) return "";

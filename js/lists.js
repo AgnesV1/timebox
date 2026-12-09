@@ -176,10 +176,13 @@ export function planCard(ctx, plan) {
 export const isContainer = (ctx, t) => isRow(t) && (idx(ctx).byDate.get(t.date) || []).some((x) => x.projectId === t.projectId && x.itemId);
 
 export const rowOn = (ctx, planId, date) => (idx(ctx).byDate.get(date) || []).filter((t) => t.projectId === planId && isRow(t)).sort(byOrder)[0] || null;
-// 新的一行的 ID：pd:<计划>:<日期>；被挪走的那一行还占着这个 ID 就加后缀
-export function rowId(planId, date, taken) {
-  let id = "pd:" + planId + ":" + date, n = 2;
-  while (taken(id)) id = "pd:" + planId + ":" + date + ":" + n++;
+// 新的一行的 ID：pd:<计划>:<日期>:<随机>，每次新建都不一样。
+// 以前固定是 pd:<计划>:<日期>：那一行是 generated（改动时间 1），这个 ID 删过一次（拖到别的天、拖回 Pool、过了那天空着被清掉），
+// 表格里就有一条比 1 晚的删除记录，之后再拖回这天建的同一个 ID 表格一律不写（见 Code.gs 的 upsert_），本机却当推上去了——
+// 别的设备看不到，下次整表重拉本机也没了（她 2026-12-09 说的「健身拖上日历以后老是丢」）
+export function rowId(planId, date, taken, rand = () => Math.random().toString(36).slice(2, 8)) {
+  let id;
+  do id = "pd:" + planId + ":" + date + ":" + rand(); while (taken(id));
   return id;
 }
 

@@ -769,3 +769,31 @@ test("doGet names the script's rev, for checking a deploy landed", () => {
   assert.equal(res.version, 6);
   assert.match(String(res.rev), /^\d{4}-\d{2}-\d{2}$/);
 });
+
+// 她 2026-12-09 说的「健身拖上日历以后老是丢」：拖到周三 → 挪到周四 → 又挪回周三（或者拖回 Pool 再拖上来）。
+// 以前那一行的 ID 固定是 pd:<计划>:<日期>，周三那个 ID 删过一次，表格就再也不写它了，本机还以为推上去了
+test("a plan dragged back onto a day it left reaches the sheet and survives a full pull", async () => {
+  const store = await import("../js/store.js?drag-back");
+  const g = load(CODE);
+  g.sandbox.setup();
+  const sync = (full = false) => {
+    const out = store.outgoing();
+    const res = g.post({ secret: "CHANGE_ME", pull: true, since: full ? 0 : store.cursor(), push: { rows: out.rows, deletes: out.deletes } });
+    store.pushed(out, res.tables);
+    store.applyPull(res.pull, res.now, { full });
+  };
+  const gym = store.saveProject({ name: "Gym", group: "Fitness", kind: "regular", place: "pool", rule: { min: 60 } });
+  const wed = "2030-01-09", thu = "2030-01-10", fri = "2030-01-11";
+  store.ensureRow(gym, wed); sync();
+  store.moveBlock(gym, wed, thu); sync();
+  store.moveBlock(gym, thu, wed); sync();
+  store.ensureRow(gym, fri); sync();
+  store.blockToPool(gym, fri); sync();
+  store.ensureRow(gym, fri); sync();
+  const onSheet = () => g.ss.getSheetByName("Tasks").objects().filter((r) => r["Project ID"] === gym).map((r) => r.ID).sort();
+  const here = () => store.all("tasks").filter((t) => t.projectId === gym).map((t) => t.id).sort();
+  assert.equal(here().length, 2);
+  assert.deepEqual(onSheet(), here(), "every Gym on the calendar is on the sheet");
+  sync(true);
+  assert.equal(here().length, 2, "and still here after a full pull");
+});

@@ -57,7 +57,9 @@ test("a day grouped by plan: the row, its lines, plain tasks in between", () => 
   const b = L.dayBlocks(c, tasks);
   assert.deepEqual(b.map((x) => x.task ? x.task.id : x.plan.id + ":" + (x.row?.id || "-") + ":" + x.lines.map((t) => t.id).join("+")), ["chore-" + T, "w", "ielts:r:l1+l2", "swim:s:", "r2"]);
   assert.equal(L.rowOn(ctx({ projects: c.projects, tasks }), "ielts", T).id, "r");
-  assert.equal(L.rowId("ielts", T, (id) => id === "pd:ielts:" + T), "pd:ielts:" + T + ":2");
+  const seq = ["a", "b"];
+  assert.equal(L.rowId("ielts", T, (id) => id === "pd:ielts:" + T + ":a", () => seq.shift()), "pd:ielts:" + T + ":b", "taken: draw again");
+  assert.notEqual(L.rowId("ielts", T, () => false), L.rowId("ielts", T, () => false), "a new ID every time, so a delete record for an earlier one never blocks it");
 });
 
 test("the day after: unticked go back, half done stay as a record, empty rows go", () => {

@@ -847,6 +847,29 @@ export function repairWeekly(fresh = false, [at, till] = [WEEKLY_AT, WEEKLY_TILL
   return list.length;
 }
 
+// 救回修好以前（v134，2026-12-09）拖上日历、被表格悄悄拒收的那几行（为什么见 js/lists.js 的 rowId）：
+// 它们只在拖的那台设备上有，本机还当推上去了，永远不会再推（她 12-10 说的「电脑上有健身，别的设备都没有」）。
+// 每台设备跑一次：今天起、没动过（改动时间还是 1）的旧式 ID 那一行，换成「原 ID:re」重新推，旧 ID 删掉。
+// 新 ID 从旧 ID 算出来：本来就同步好的那一行，几台设备各换各的也是同一个 ID，不会多出一条
+const OLD_ROW = /^pd:.+:\d{4}-\d{2}-\d{2}(:\d{1,3})?$/;
+export function rescueRows() {
+  if (S.local.rescued) return 0;
+  const t = today();
+  const list = all("tasks").filter((x) => OLD_ROW.test(x.id) && Number(x.updated) <= 1 && x.date >= t);
+  if (list.length) change(() => {
+    for (const x of list) {
+      const id = x.id + ":re";
+      if (!get("tasks", id)) put("tasks", { ...x, id }, { generated: true });
+      if (timer()?.taskId === x.id) tm.setTimer({ ...timer(), taskId: id });
+      moveMeet(x.id, id, x.date);
+      moveIdea(x.id, id);
+      drop("tasks", x.id);
+    }
+  }, "", { quiet: true });
+  setLocal({ rescued: t });
+  return list.length;
+}
+
 export const { routines, routineOf, seriesTasks, addRepeating, repeatTask, replanSeries, editSeries, seriesScope, deleteSeries, setSeriesGroup, stopRepeat, isPlanLike, adoptWeekly } = series;
 // 日历 Pool 拖 ↻ 设重复、闹钟那个开关：设好 / 打开以后今天该有的那一次马上排进来
 export function setPlanRepeat(pid, spec) { const ok = series.setPlanRepeat(pid, spec); if (ok) autoToday(); return ok; }

@@ -797,3 +797,46 @@ test("a plan dragged back onto a day it left reaches the sheet and survives a fu
   sync(true);
   assert.equal(here().length, 2, "and still here after a full pull");
 });
+
+// 她 12-10 说的「电脑上有健身，别的设备都没有」：修好以前被表格拒收的那几行只在电脑上，本机还当推上去了。
+// 每台设备打开新版时换个 ID 重推一次；本来就同步好的那一行，两台设备各换各的，表格里还是只有一条
+test("rows the sheet refused before the fix are sent again once, without doubling rows that were fine", async () => {
+  const g = load(CODE);
+  g.sandbox.setup();
+  const device = async (name) => {
+    const s = await import("../js/store.js?rescue-" + name);
+    const sync = (full = false) => {
+      const out = s.outgoing();
+      const res = g.post({ secret: "CHANGE_ME", pull: true, since: full ? 0 : s.cursor(), push: { rows: out.rows, deletes: out.deletes } });
+      s.pushed(out, res.tables);
+      s.applyPull(res.pull, res.now, { full });
+    };
+    return { ...s, sync };
+  };
+  const pc = await device("pc");
+  const gym = pc.saveProject({ name: "Gym", group: "Fitness", kind: "regular", place: "pool", rule: { min: 60 } });
+  pc.sync();
+  const phone = await device("phone");
+  phone.sync(true);
+  const day = (n) => { const d = new Date(pc.today() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const row = (id, date) => ({ id, date, title: "Gym", est: 60, actual: null, status: "", reason: "", optional: false, deep: false, projectId: gym, group: "Fitness", itemId: "", times: "", desc: "", order: 1, updated: 1 });
+  // 一行好好同步了（两边都有）；一行是旧版拖回删过的那天建的：表格有删除记录，只在电脑上、不在待推送里
+  const fine = "pd:" + gym + ":" + day(1), lost = "pd:" + gym + ":" + day(2);
+  g.post({ secret: "CHANGE_ME", push: { rows: { tasks: [row(fine, day(1))] } } });
+  g.post({ secret: "CHANGE_ME", push: { deletes: [{ table: "tasks", id: lost, at: 5000 }] } });
+  pc.sync(); phone.sync();
+  pc.applyPull({ tables: { tasks: [row(lost, day(2))] }, deleted: [] }, pc.cursor());
+  const ids = (s) => s.all("tasks").filter((t) => t.projectId === gym).map((t) => t.date).sort();
+  const sheet = () => g.ss.getSheetByName("Tasks").objects().filter((r) => r["Project ID"] === gym).map((r) => r.ID).sort();
+  assert.deepEqual([ids(pc), ids(phone)], [[day(1), day(2)], [day(1)]], "before: the second Gym is only on the computer");
+
+  assert.equal(pc.rescueRows(), 2);
+  pc.sync();
+  assert.equal(phone.rescueRows(), 1);
+  phone.sync(); pc.sync(); phone.sync();
+  assert.deepEqual(sheet(), [fine + ":re", lost + ":re"], "both on the sheet, once each");
+  assert.deepEqual([ids(pc), ids(phone)], [[day(1), day(2)], [day(1), day(2)]], "and on both devices");
+  assert.equal(pc.rescueRows(), 0, "only once per device");
+  phone.sync(true); pc.sync(true);
+  assert.deepEqual([ids(pc), ids(phone)], [[day(1), day(2)], [day(1), day(2)]], "a full pull keeps them");
+});

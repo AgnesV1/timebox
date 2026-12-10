@@ -336,7 +336,7 @@ initSun();
 
 let yearsSeen = JSON.stringify(store.setting("spend-years") || null);
 store.subscribe((meta) => {
-  if (meta.pulled) { adoptGroups(); store.adoptMarks(); store.adoptColors(); store.settleIdeas(); store.adoptQuads(); store.adoptLists(); store.adoptSteps(); store.adoptWeekly(); store.repairWeekly(true); store.settleLists(); store.settleLow(); store.adoptPeriod(); }
+  if (meta.pulled) { adoptGroups(); store.adoptMarks(); store.adoptColors(); store.settleIdeas(); store.adoptQuads(); store.adoptLists(); store.adoptSteps(); store.adoptWeekly(); store.repairWeekly(true); store.rescueRows(); store.settleLists(); store.settleLow(); store.adoptPeriod(); }
   if (meta.local) { setFx(store.local().fx !== false); setMotion(store.local().motion === true); }
   if (!meta.quiet) render();
   else paintSync();
@@ -456,5 +456,5 @@ setInterval(autoReload, 60000);
 render();
 // 今天该自己出现的、过了那天回 Pool 的，要等表格里的数据拉下来再看；连不上就 6 秒后用本机的
 if (sync.configured()) await Promise.race([syncThenLog(), new Promise((r) => setTimeout(r, 6000))]);
-else { adoptGroups(); store.adoptMarks(); store.adoptColors(); store.settleIdeas(); store.adoptQuads(); store.adoptLists(); store.adoptSteps(); store.adoptWeekly(); store.repairWeekly(); store.settleLists(); store.settleLow(); store.adoptPeriod(); }
+else { adoptGroups(); store.adoptMarks(); store.adoptColors(); store.settleIdeas(); store.adoptQuads(); store.adoptLists(); store.adoptSteps(); store.adoptWeekly(); store.repairWeekly(); store.rescueRows(); store.settleLists(); store.settleLow(); store.adoptPeriod(); }
 store.ensureToday();
